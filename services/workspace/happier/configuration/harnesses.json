@@ -1,0 +1,13 @@
+{
+  "codex": {
+    "backend": "codex",
+    "model": null
+  },
+  "opencode": {
+    "backend": "factory-opencode",
+    "title": "OpenCode · Qwen DEV · Файлы",
+    "command": "opencode",
+    "args": ["acp"],
+    "config": "opencode.json"
+  }
+}

@@ -44,10 +44,24 @@
 
 ## Схемы
 
-Исходники и готовые PNG находятся в [architecture](architecture/). Для интерактивного просмотра используйте Archify 3.4.0 с установленным Node.js. Задайте ARCHIFY как абсолютный путь к bin/archify.mjs.
+Исходники находятся в [architecture](architecture/), готовые PNG — в корне репозитория. Для интерактивного просмотра используйте Archify 3.4.0 с установленным Node.js. Задайте ARCHIFY как абсолютный путь к bin/archify.mjs.
 
 ```bash
 node "$ARCHIFY" render architecture docs/architecture/team.json /tmp/team.html
 node "$ARCHIFY" render architecture docs/architecture/cloud.json /tmp/cloud.html
 node "$ARCHIFY" render sequence docs/architecture/delivery.json /tmp/delivery.html
 ```
+
+## Где что менять
+
+| Задача | Путь |
+| --- | --- |
+| Добавить сотрудника или поставить active в false | [configuration/users.json](../configuration/users.json) |
+| Изменить проекты | [configuration/projects.json](../configuration/projects.json) |
+| Назначить режим | [Cowork](../factories/cowork/configuration/access.json) или [Development](../factories/small/team/development/configuration/access.json) |
+| Настроить карточки портала | [webserver/configuration/links.json](../webserver/configuration/links.json) |
+| Изменить конкретный сервис | [services/](../services/) |
+| Настроить доставку материалов и релизов | [integrations/](../integrations/) |
+| Отредактировать схемы | [Исходники для Archify](architecture/) |
+
+Для применения настроек повторите `./install.sh`. Проверка собранной конфигурации — `./install.sh --check`. Остановка с сохранением данных — `./install.sh --stop`.

@@ -1,0 +1,36 @@
+{
+  "providers": {
+    "factory": {
+      "name": "Factory",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "FACTORY_INFERENCE_URL"
+      },
+      "models": {
+        "Qwen3.8-27B": {
+          "name": "Qwen3.8-27B",
+          "capabilities": {
+            "tools": true
+          },
+          "body": {
+            "temperature": 0,
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            }
+          }
+        },
+        "Qwen3.5-9B": {
+          "name": "Qwen3.5-9B",
+          "capabilities": {
+            "tools": true
+          },
+          "body": {
+            "temperature": 0
+          }
+        }
+      }
+    }
+  },
+  "small_model": "factory/Qwen3.8-27B",
+  "model": "factory/Qwen3.8-27B"
+}

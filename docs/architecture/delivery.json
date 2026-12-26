@@ -37,7 +37,7 @@
       "sublabel": "MR + Release"
     },
     {
-      "label": "Delivery",
+      "label": "Notifications",
       "id": "delivery",
       "type": "cloud",
       "sublabel": "Bento + Apprise"
@@ -138,7 +138,7 @@
     {
       "from": "gitlab",
       "to": "agent",
-      "label": "CI + DEV results",
+      "label": "Merge confirmation",
       "variant": "return",
       "y": 723
     },

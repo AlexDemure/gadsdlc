@@ -25,7 +25,7 @@
 
 В Coder подключите собственный шаблон рабочего места. В окружении конкретного пользователя монтируйте только выбранный профиль в /home/node/.agents с правами чтения. Файл instructions.md используйте как AGENTS.md в /home/node/.codex и /home/node/.config/opencode. Дайте каждому режиму отдельный /workspace/personal. При смене профиля пересоздайте привязки томов. Настройте свой провайдер и MCP в пределах разрешений сотрудника. Секреты и сеансы не должны попадать в профиль.
 
-Для Kaneo создайте доску и заполните workspaceId и projectId в [привязке проекта](../factories/small/team/development/configuration/connections/project.json). Укажите библиотеку Seafile, раздел Wiki.js и адрес DEV после их создания. До этого практикуйтесь на docs/story.md в локальном GitLab. В наборе нет исходного кода приложения Fieldnotes.
+Для Kaneo создайте доску и заполните workspaceId и projectId в [привязке проекта](../factories/small/team/development/configuration/connections/project.json). Укажите библиотеку Seafile и раздел Wiki.js после их создания. До этого практикуйтесь на docs/story.md в локальном GitLab. В наборе нет исходного кода приложения Fieldnotes.
 
 ## Дополнительные компоненты
 

@@ -5,7 +5,7 @@
   },
   "opencode": {
     "backend": "factory-opencode",
-    "title": "OpenCode · Qwen DEV · Файлы",
+    "title": "OpenCode · Qwen · Файлы",
     "command": "opencode",
     "args": ["acp"],
     "config": "opencode.json"

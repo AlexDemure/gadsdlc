@@ -12,7 +12,7 @@ for file in factories/**/configuration/access.json; do
   jq -e --slurpfile users configuration/users.json 'type=="array" and (.-($users[0]|map(.login))==[])' "$file" >/dev/null
 done
 case ${1:---local} in
-  --local) exec installation/local/install.sh ;;
+  --local|--demo) exec installation/local/install.sh "${1:---local}" ;;
   --stop|--status|--check)
     export HAPPIER_USERS
     HAPPIER_USERS=$(jq -c '[.[]|select(.active)|.login]' configuration/users.json)
@@ -22,5 +22,5 @@ case ${1:---local} in
       --status) "${compose[@]}" ps ;;
       --check) "${compose[@]}" config -q ;;
     esac ;;
-  *) echo 'Usage: ./install.sh [--local|--check|--status|--stop]' >&2;exit 2 ;;
+  *) echo 'Usage: ./install.sh [--demo|--local|--check|--status|--stop]' >&2;exit 2 ;;
 esac

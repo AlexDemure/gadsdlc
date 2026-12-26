@@ -69,4 +69,14 @@ compose=(docker compose --env-file .site/local.env -f docker-compose.yaml)
 ./services/storage/seafile/scripts/local.sh
 ./services/development/gitlab/scripts/local.sh
 echo 'GAD SDLC → http://localhost:59089'
-echo 'Local credentials → .site/passwords/<login>'
+if [[ ${1:-} == --demo && -t 1 ]]; then
+  echo 'GitLab → authentik'
+  while IFS= read -r login; do
+    file=".site/passwords/$login"
+    if [[ -f $file && ! -L $file ]]; then
+      printf '%-12s %s\n' "$login" "$(<"$file")"
+    fi
+  done < <(jq -r '.[] | select(.active and .email == (.login + "@example.invalid")) | .login | select(IN("manager","developer","tester","designer"))' configuration/users.json)
+else
+  echo 'Local credentials → .site/passwords/<login>'
+fi

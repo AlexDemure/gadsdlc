@@ -27,4 +27,7 @@ chmod 644 "$dest/instructions.md"
 for file in "$src"/skills/*/SKILL.md;do
   name=$(basename "$(dirname "$file")")
   install -Dm644 "$file" "$dest/skills/$name/SKILL.md"
+  if [[ -f ${file%/*}/assets/diagram.html ]]; then
+    install -Dm644 "${file%/*}/assets/diagram.html" "$dest/skills/$name/assets/diagram.html"
+  fi
 done

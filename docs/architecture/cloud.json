@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "GAD SDLC  /  Inside the workspace",
+    "output": "cloud.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "portal",
+      "type": "cloud",
+      "label": "Web portal",
+      "sublabel": "Caddy · directory",
+      "pos": [
+        40,
+        235
+      ],
+      "size": [
+        184,
+        76
+      ],
+      "emphasis": true
+    },
+    {
+      "id": "auth",
+      "type": "backend",
+      "label": "Authentik",
+      "sublabel": "Users & groups",
+      "pos": [
+        354,
+        235
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "backend",
+      "label": "Coder + Happier",
+      "sublabel": "Workspaces · relay",
+      "pos": [
+        680,
+        64
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "board",
+      "type": "backend",
+      "label": "Kaneo",
+      "sublabel": "Stories · tasks",
+      "pos": [
+        680,
+        235
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "docs",
+      "type": "database",
+      "label": "Wiki.js + Seafile",
+      "sublabel": "Pages · files",
+      "pos": [
+        680,
+        406
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "hub",
+      "type": "backend",
+      "label": "MCPHub",
+      "sublabel": "Tool connections",
+      "pos": [
+        1010,
+        64
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "git",
+      "type": "database",
+      "label": "GitLab",
+      "sublabel": "Git · MR · Releases",
+      "pos": [
+        1010,
+        235
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "notify",
+      "type": "messagebus",
+      "label": "Bento + Apprise",
+      "sublabel": "Optional delivery",
+      "pos": [
+        1010,
+        406
+      ],
+      "size": [
+        184,
+        76
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "portal-auth",
+      "from": "portal",
+      "to": "auth",
+      "label": "Sign in",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "auth-tools",
+      "from": "auth",
+      "to": "tools",
+      "label": "OIDC",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "auth-board",
+      "from": "auth",
+      "to": "board",
+      "label": "OIDC",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "auth-docs",
+      "from": "auth",
+      "to": "docs",
+      "label": "OIDC",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "tools-hub",
+      "from": "tools",
+      "to": "hub",
+      "label": "Configure",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "board-git",
+      "from": "board",
+      "to": "git",
+      "label": "Links",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "git-notify",
+      "from": "git",
+      "to": "notify",
+      "label": "Poll releases",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Team services",
+      "wraps": [
+        "tools",
+        "board",
+        "docs"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Integrations",
+      "wraps": [
+        "hub",
+        "git",
+        "notify"
+      ]
+    }
+  ]
+}

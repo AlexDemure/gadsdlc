@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "GAD SDLC  /  One team, one cloud",
+    "output": "team.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "user0",
+      "type": "external",
+      "label": "Manager",
+      "sublabel": "Mira · scope",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "user1",
+      "type": "external",
+      "label": "Developer",
+      "sublabel": "Leo · code",
+      "pos": [
+        40,
+        192
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "user2",
+      "type": "external",
+      "label": "Tester",
+      "sublabel": "Sam · quality",
+      "pos": [
+        40,
+        324
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "user3",
+      "type": "external",
+      "label": "Designer",
+      "sublabel": "Ada · UX",
+      "pos": [
+        40,
+        456
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "cloud",
+      "type": "cloud",
+      "label": "Digital Workspace",
+      "sublabel": "Authentik · SSO",
+      "pos": [
+        406,
+        258
+      ],
+      "size": [
+        184,
+        76
+      ],
+      "emphasis": true
+    },
+    {
+      "id": "cowork",
+      "type": "backend",
+      "label": "Cowork",
+      "sublabel": "Personal drafts",
+      "pos": [
+        770,
+        126
+      ],
+      "size": [
+        184,
+        76
+      ]
+    },
+    {
+      "id": "dev",
+      "type": "backend",
+      "label": "Development",
+      "sublabel": "Fieldnotes · SDLC",
+      "pos": [
+        770,
+        390
+      ],
+      "size": [
+        184,
+        76
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user0-cloud",
+      "from": "user0",
+      "to": "cloud",
+      "label": "",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "user1-cloud",
+      "from": "user1",
+      "to": "cloud",
+      "label": "",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "user2-cloud",
+      "from": "user2",
+      "to": "cloud",
+      "label": "",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "user3-cloud",
+      "from": "user3",
+      "to": "cloud",
+      "label": "",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "cloud-cowork",
+      "from": "cloud",
+      "to": "cowork",
+      "label": "Private",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "cloud-dev",
+      "from": "cloud",
+      "to": "dev",
+      "label": "Team",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Small team",
+      "wraps": [
+        "user0",
+        "user1",
+        "user2",
+        "user3"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Work modes",
+      "wraps": [
+        "cowork",
+        "dev"
+      ]
+    }
+  ]
+}

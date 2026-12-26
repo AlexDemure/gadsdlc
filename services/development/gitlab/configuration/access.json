@@ -1,0 +1,8 @@
+{
+  "groups": [
+    "small-team"
+  ],
+  "access": 30,
+  "provider": "openid_connect",
+  "usernames": {}
+}

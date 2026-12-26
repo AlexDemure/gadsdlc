@@ -1,0 +1,26 @@
+[
+  {
+    "login": "manager",
+    "name": "Mira Demo",
+    "email": "manager@example.invalid",
+    "active": true
+  },
+  {
+    "login": "developer",
+    "name": "Leo Demo",
+    "email": "developer@example.invalid",
+    "active": true
+  },
+  {
+    "login": "tester",
+    "name": "Sam Demo",
+    "email": "tester@example.invalid",
+    "active": true
+  },
+  {
+    "login": "designer",
+    "name": "Ada Demo",
+    "email": "designer@example.invalid",
+    "active": true
+  }
+]

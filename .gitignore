@@ -1,0 +1,15 @@
+.site/
+.volumes/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+
+# Личные данные серверных рабочих мест
+/factories/**/knowledge/
+/factories/**/sessions/
+/workspace/personal/
+/workspace/sessions/
+.happier/
+.codex/sessions/

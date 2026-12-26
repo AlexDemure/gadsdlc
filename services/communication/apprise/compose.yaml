@@ -1,0 +1,22 @@
+services:
+  apprise:
+    env_file: [./.site/proxy.env]
+    image: caronc/apprise@sha256:f45f635d939ec647b5f99a410020ee8fc17eea122290137072d3b5825af0703f
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:59087:8000"
+    environment:
+      NO_PROXY: localhost,127.0.0.1
+      APPRISE_STATEFUL_MODE: simple
+      APPRISE_STATELESS_MODE: "no"
+      APPRISE_WORKER_COUNT: "1"
+      APPRISE_DEFAULT_FORMAT: text
+      APPRISE_ATTACH_REJECT_URL: "internal 127.0.* localhost*"
+      STRICT_MODE: "yes"
+      TZ: Europe/Moscow
+    volumes:
+      - ./services/communication/apprise/configuration/server-override.conf:/etc/nginx/server-override.conf:ro
+      - ./services/communication/apprise/configuration/location-override.conf:/etc/nginx/location-override.conf:ro
+      - ./.site/apprise.htpasswd:/etc/nginx/apprise.htpasswd:ro
+      - ./.volumes/apprise/config:/config
+      - ./.volumes/apprise/attach:/attach

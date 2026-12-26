@@ -1,0 +1,97 @@
+http:
+  enabled: false
+rate_limit_resources:
+  - label: poll
+    local:
+      count: 1
+      interval: 15m
+cache_resources:
+  - label: versions
+    file:
+      directory: /state
+input:
+  http_client:
+    url: "${GITLAB_PROJECT_URL}/repository/archive.tar.gz?sha=main&include_lfs_blobs=true"
+    headers:
+      PRIVATE-TOKEN: "${GITLAB_READER}"
+    timeout: 5m
+    rate_limit: poll
+pipeline:
+  threads: 1
+  processors:
+    - try:
+        - decompress: {algorithm: gzip}
+        - unarchive: {format: tar}
+        - mapping: |
+            let path = @archive_filename.re_replace("^[^/]+/", "")
+            root = if $path != "" && @archive_filename.re_match("^assets-main-[0-9a-f]{40}/") && !$path.has_suffix("/") && !$path.re_match("(^|/)[.]") && !$path.re_match("[\\x00-\\x1f\"\\\\]") { content() } else { deleted() }
+            meta path = $path
+            meta key = $path.hash("sha256").encode("hex")
+            meta digest = content().hash("sha256").encode("hex")
+        - split: {size: 1}
+        - branch:
+            processors:
+              - cache:
+                  resource: versions
+                  operator: get
+                  key: '${! meta("key") }'
+              - catch:
+                  - mapping: root = ""
+            result_map: meta previous = content().string()
+        - mapping: |
+            root = if @previous == @digest { deleted() }
+              else if content().string().has_prefix("version https://git-lfs.github.com/spec/") { throw("Git LFS pointer") }
+              else { content() }
+        - branch:
+            request_map: root = ""
+            processors:
+              - http:
+                  url: "${SEAFILE_URL}/api/v2.1/via-repo-token/upload-link/?path=/&replace=1"
+                  verb: GET
+                  headers: {Authorization: "Token ${SEAFILE_TOKEN}"}
+            result_map: |
+              meta upload = if this.has_prefix("${SEAFILE_URL}/seafhttp/upload-api/") { this } else { throw("Unexpected upload origin") }
+        - mapping: |
+            let folder = @path.re_replace("[^/]+$", "").trim_suffix("/")
+            let file = @path.split("/").index(-1)
+            let boundary = uuid_v4()
+            meta boundary = $boundary
+            let sep = "--" + $boundary + "\r\nContent-Disposition: form-data; name="
+            let base = $sep + "\"parent_dir\"\r\n\r\n/\r\n" + $sep + "\"replace\"\r\n\r\n1\r\n"
+            let sub = if $folder == "" { "" } else { $sep + "\"relative_path\"\r\n\r\n" + $folder + "\r\n" }
+            root = ($base + $sub + $sep + "\"file\"; filename=\"" + $file + "\"\r\nContent-Type: application/octet-stream\r\n\r\n" + content().string() + "\r\n--" + $boundary + "--\r\n").bytes()
+        - http:
+            url: '${! meta("upload") }'
+            verb: POST
+            headers:
+              Content-Type: 'multipart/form-data; boundary=${! meta("boundary") }'
+            retries: 0
+            timeout: 3m
+        - mapping: root = ""
+        - http:
+            url: '${SEAFILE_URL}/api/v2.1/via-repo-token/download-link/?path=%2F${! meta("path").escape_url_query() }'
+            verb: GET
+            headers: {Authorization: "Token ${SEAFILE_TOKEN}"}
+        - mapping: |
+            meta download = if this.has_prefix("${SEAFILE_URL}/seafhttp/") { this } else { throw("Unexpected download origin") }
+            root = ""
+        - http:
+            url: '${! meta("download") }'
+            verb: GET
+            timeout: 3m
+        - mapping: |
+            root = if content().hash("sha256").encode("hex") == @digest { @digest } else { throw("File content mismatch") }
+        - cache:
+            resource: versions
+            operator: set
+            key: '${! meta("key") }'
+            value: '${! meta("digest") }'
+        - log:
+            level: INFO
+            message: 'Published ${! meta("key") }'
+    - catch:
+        - log:
+            level: ERROR
+            message: 'Check publication of ${! meta("key") }'
+output:
+  drop: {}

@@ -1,0 +1,14 @@
+name: gadsdlc
+include:
+  - project_directory: .
+    path:
+      - services/identity/authentik/compose.yaml
+      - services/development/gitlab/compose.yaml
+      - services/workspace/coder/compose.yaml
+      - services/workspace/happier/compose.yaml
+      - services/storage/wiki/compose.yaml
+      - services/development/kaneo/compose.yaml
+      - services/storage/seafile/compose.yaml
+      - services/ai/mcphub/compose.yaml
+      - services/communication/apprise/compose.yaml
+      - installation/local/override.yaml

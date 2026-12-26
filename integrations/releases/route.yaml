@@ -1,0 +1,60 @@
+http:
+  enabled: false
+rate_limit_resources:
+  - label: poll
+    local:
+      count: 1
+      interval: 1m
+cache_resources:
+  - label: attempts
+    file:
+      directory: /state
+input:
+  http_client:
+    url: "${RELEASE_SOURCE}?per_page=100&order_by=released_at&sort=desc"
+    headers:
+      PRIVATE-TOKEN: "${GITLAB_READER}"
+    timeout: 20s
+    rate_limit: poll
+pipeline:
+  threads: 1
+  processors:
+    - unarchive:
+        format: json_array
+    - mapping: |
+        root = if this.released_at.ts_parse("2006-01-02T15:04:05Z07:00").ts_unix() > ${RELEASE_SINCE} &&
+          this.upcoming_release != true && this.tag_name != "" && this.description.or("").trim() != "" {
+            this
+        } else { deleted() }
+    - catch:
+        - log:
+            level: ERROR
+            message: "Invalid GitLab release response"
+        - mapping: root = deleted()
+    - split:
+        size: 1
+    - dedupe:
+        cache: attempts
+        key: '${RELEASE_PROJECT}-${! json("tag_name").hash("sha256").encode("hex") }'
+        drop_on_err: true
+    - mapping: |
+        meta tag = this.tag_name
+        root.body = this.description
+        root.tag = "${APPRISE_TAG}"
+    - http:
+        url: "${APPRISE_ENDPOINT}"
+        verb: POST
+        headers:
+          Content-Type: application/json
+        retries: 0
+        timeout: 30s
+    - catch:
+        - log:
+            level: ERROR
+            message: 'Check Apprise before retrying ${RELEASE_PROJECT} ${! meta("tag") }'
+        - mapping: root = deleted()
+    - log:
+        level: INFO
+        message: 'Apprise accepted ${RELEASE_PROJECT} ${! meta("tag") }'
+output:
+  drop: {}

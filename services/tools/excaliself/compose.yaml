@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${DRAW_POSTGRES_USER:-excaliself}
+      POSTGRES_PASSWORD: ${DRAW_POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${DRAW_POSTGRES_DB:-excaliself}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  excaliself:
+    image: ghcr.io/maciekzygmunt/excaliself:0.21.0
+    ports:
+      - "127.0.0.1:17889:3000"
+    environment:
+      DATABASE_URL: postgresql://${DRAW_POSTGRES_USER:-excaliself}:${DRAW_POSTGRES_PASSWORD:?Set DRAW_POSTGRES_PASSWORD}@db:5432/${DRAW_POSTGRES_DB:-excaliself}
+      BETTER_AUTH_SECRET: ${DRAW_BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
+      BASE_URL: ${DRAW_BASE_URL:-http://localhost:17889}
+      TRUSTED_ORIGINS: ${DRAW_TRUSTED_ORIGINS:-}
+      # Optional single sign-on, see https://excaliself.com/docs/single-sign-on/
+      GOOGLE_CLIENT_ID: ${DRAW_GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${DRAW_GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${DRAW_MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${DRAW_MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_TENANT_ID: ${DRAW_MICROSOFT_TENANT_ID:-}
+      OIDC_ISSUER: ${DRAW_OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${DRAW_OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${DRAW_OIDC_CLIENT_SECRET:-}
+      OIDC_NAME: ${DRAW_OIDC_NAME:-}
+      SSO_ALLOWED_DOMAINS: ${DRAW_SSO_ALLOWED_DOMAINS:-}
+      SSO_ONLY: ${DRAW_SSO_ONLY:-}
+      EMBED_ORIGINS: ${DRAW_EMBED_ORIGINS:-}
+      IMAGE_UPLOADS_PER_MINUTE: ${DRAW_IMAGE_UPLOADS_PER_MINUTE:-}
+      MAX_IMAGE_MB: ${DRAW_MAX_IMAGE_MB:-}
+      LIVE_DRAWING_SEATS: ${DRAW_LIVE_DRAWING_SEATS:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

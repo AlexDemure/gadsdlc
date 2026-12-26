@@ -1,0 +1,131 @@
+services:
+  gateway:
+    image: caddy:2-alpine
+    networks:
+      default:
+        aliases: [seafile.gad.localhost, happier.gad.localhost, authentik.gad.localhost, gitlab.gad.localhost]
+      entry: {}
+    restart: "no"
+    volumes: ["./.site/portal:/srv/portal:ro"]
+    ports: ["127.0.0.1:59089:59089","127.0.0.1:59080:59080", "127.0.0.1:59000:59000", "127.0.0.1:59081:59081", "127.0.0.1:59082:59082","127.0.0.1:59083:59083","127.0.0.1:59084:59084","127.0.0.1:59085:59085","127.0.0.1:59086:59086"]
+    configs:
+      - source: gateway
+        target: /etc/caddy/Caddyfile
+  authentik-postgresql:
+    container_name: !reset null
+    restart: "no"
+    healthcheck:
+      interval: 3s
+  authentik-server:
+    container_name: !reset null
+    restart: "no"
+    ports: !reset []
+  authentik-worker:
+    container_name: !reset null
+    restart: "no"
+    environment:
+      AUTHENTIK_BOOTSTRAP_TOKEN: ${AUTHENTIK_BOOTSTRAP_TOKEN:?}
+      AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD:?}
+  gitlab:
+    container_name: !reset null
+    restart: "no"
+    ports: !reset []
+  coder:
+    environment:
+      CODER_OIDC_CLIENT_ID: coder
+      CODER_OIDC_CLIENT_SECRET: ${CODER_OIDC_SECRET:?}
+      CODER_OIDC_ISSUER_URL: ${AUTHENTIK_URL}/application/o/coder/
+      CODER_OIDC_SCOPES: openid,profile,email
+      CODER_DISABLE_PASSWORD_AUTH: "true"
+      CODER_OIDC_ALLOW_SIGNUPS: "false"
+      CODER_OIDC_IGNORE_EMAIL_VERIFIED: "true"
+    restart: "no"
+    networks: !override [default]
+  wiki:
+    restart: "no"
+  wiki-postgres:
+    restart: "no"
+  kaneo-api:
+    container_name: !reset null
+    restart: "no"
+  kaneo-postgres:
+    container_name: !reset null
+    restart: "no"
+  seafile:
+    container_name: !reset null
+    restart: "no"
+    environment:
+      FORCE_HTTPS_IN_CONF: "false"
+      OAUTHLIB_INSECURE_TRANSPORT: "1"
+  seafile-mysql:
+    container_name: !reset null
+    restart: "no"
+  seafile-memcached:
+    networks:
+      default:
+        aliases: [memcached]
+    container_name: !reset null
+    restart: "no"
+  hub:
+    volumes: !override ["./.site/mcphub:/app/data"]
+    restart: "no"
+  apprise:
+    restart: "no"
+  database:
+    volumes: !override ["coder_local:/var/lib/postgresql/data"]
+    restart: "no"
+  relay:
+    environment:
+      HAPPIER_SERVER_UI_DIR: /opt/happier/server/ui-web/current
+      HAPPIER_SERVER_UI_REQUIRED: "1"
+      AUTH_SIGNUP_PROVIDERS: authentik
+      AUTH_REQUIRED_LOGIN_PROVIDERS: authentik
+      HAPPIER_OIDC_SECRET: ${HAPPIER_OIDC_SECRET:?}
+      AUTH_PROVIDERS_CONFIG_JSON: >-
+        [{"id":"authentik","type":"oidc","displayName":"Authentik",
+          "issuer":"http://127.0.0.1:59000/application/o/happier/",
+          "clientId":"happier","clientSecretEnv":"HAPPIER_OIDC_SECRET",
+          "redirectUrl":"http://happier.gad.localhost:59082/v1/oauth/authentik/callback",
+          "scopes":"openid profile email","allow":{"usersAllowlist":${HAPPIER_USERS:?}}}]
+    restart: "no"
+    networks: !reset []
+    ports: !reset []
+    network_mode: service:gateway
+networks:
+  default:
+    internal: true
+
+  entry: {}
+configs:
+  gateway:
+    content: |
+      :59080 {
+        reverse_proxy gitlab:80
+      }
+      :59000 {
+        reverse_proxy authentik-server:9000
+      }
+      :59081 {
+        reverse_proxy coder:7080
+      }
+      :59082 {
+        reverse_proxy 127.0.0.1:3005
+      }
+      :59083 {
+        reverse_proxy wiki:3000
+      }
+      :59084 {
+        reverse_proxy seafile:80
+      }
+      :59085 {
+        reverse_proxy kaneo-api:5173
+      }
+      :59086 {
+        reverse_proxy hub:3000
+      }
+      :59089 {
+        root * /srv/portal
+        file_server
+      }
+volumes:
+  coder_local: {}

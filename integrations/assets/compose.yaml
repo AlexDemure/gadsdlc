@@ -1,0 +1,22 @@
+services:
+  assets:
+    image: ghcr.io/warpstreamlabs/bento@sha256:a5f9ae46fd29216e23004e0ae2c8a606942807a939a60f2b036a746edf8831b1
+    restart: unless-stopped
+    network_mode: bridge
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    labels:
+      workspace.route: ${ROUTE_SHA:?}
+    environment:
+      GITLAB_PROJECT_URL: https://gitlab.${DOMAIN:?}/api/v4/projects/${ASSETS_PROJECT:?}
+      SEAFILE_URL: https://seafile.${DOMAIN:?}
+    env_file: ["./.site/assets-${ASSETS_PROJECT:?}.env"]
+    volumes:
+      - ./integrations/assets/route.yaml:/bento.yaml:ro
+      - ./.volumes/assets/${ASSETS_PROJECT:?}:/state
+    healthcheck:
+      test: ["CMD", "/bin/sh", "-ec", "test -r /bento.yaml && test -w /state && kill -0 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 3

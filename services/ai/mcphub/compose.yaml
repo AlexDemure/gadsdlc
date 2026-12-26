@@ -1,0 +1,20 @@
+services:
+  hub:
+    image: samanhappy/mcphub:1.4.1@sha256:10f2945b9568876646b25a02ad4810ea68310c56ebd5d8d6c67e46c3167113e9
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      NODE_ENV: production
+      HOME: /app/data
+      ADMIN_PASSWORD: ${MCPHUB_ADMIN_PASSWORD:?Set MCPHUB_ADMIN_PASSWORD}
+      MCPHUB_SETTING_PATH: /app/data/mcp_settings.json
+      INSTALL_BASE_URL: ${MCPHUB_URL:?Set MCPHUB_URL}
+      JWT_SECRET: ${MCPHUB_JWT_SECRET:?Set MCPHUB_JWT_SECRET}
+      MCPHUB_CREDENTIAL_ENCRYPTION_KEY: ${MCPHUB_CREDENTIAL_ENCRYPTION_KEY:?Set MCPHUB_CREDENTIAL_ENCRYPTION_KEY}
+    ports:
+      - "127.0.0.1:59086:3000"
+    volumes:
+      - ./.volumes/mcphub:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]

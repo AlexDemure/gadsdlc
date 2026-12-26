@@ -1,0 +1,39 @@
+services:
+  wiki:
+    image: ghcr.io/requarks/wiki:3.12.0
+    restart: unless-stopped
+    environment:
+      ADMIN_EMAIL: ${WIKI_ADMIN_EMAIL:?Set WIKI_ADMIN_EMAIL}
+      ADMIN_PASS: ${WIKI_ADMIN_PASSWORD:?Set WIKI_ADMIN_PASSWORD}
+      DB_HOST: wiki-postgres
+      DB_NAME: wiki
+      DB_USER: wiki
+      DB_PASS: ${WIKI_DB_PASSWORD:?Set WIKI_DB_PASSWORD}
+    depends_on:
+      wiki-postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:59083:3000"
+    volumes:
+      - wiki-content:/wiki/data/content
+      - wiki-repo:/wiki/data/repo
+
+  wiki-postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wiki
+      POSTGRES_DB: wiki
+      POSTGRES_PASSWORD: ${WIKI_DB_PASSWORD:?Set WIKI_DB_PASSWORD}
+    volumes:
+      - wiki-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "wiki", "-d", "wiki"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  wiki-db:
+  wiki-content:
+  wiki-repo:

@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Fieldnotes / Review and acceptance",
+    "output": "delivery.html",
+    "visual_preset": "signal-flow",
+    "viewBox": [
+      1020,
+      1040
+    ],
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "label": "Team",
+      "id": "team",
+      "type": "external",
+      "sublabel": "Human decisions"
+    },
+    {
+      "label": "Agent",
+      "id": "agent",
+      "type": "backend",
+      "sublabel": "One reviewer"
+    },
+    {
+      "label": "Kaneo",
+      "id": "kaneo",
+      "type": "backend",
+      "sublabel": "Tasks"
+    },
+    {
+      "label": "GitLab",
+      "id": "gitlab",
+      "type": "database",
+      "sublabel": "MR + Release"
+    },
+    {
+      "label": "Delivery",
+      "id": "delivery",
+      "type": "cloud",
+      "sublabel": "Bento + Apprise"
+    }
+  ],
+  "messages": [
+    {
+      "from": "team",
+      "to": "kaneo",
+      "label": "Register story + requirements task",
+      "variant": "default",
+      "y": 164
+    },
+    {
+      "from": "team",
+      "to": "agent",
+      "label": "Start interview",
+      "variant": "default",
+      "y": 207
+    },
+    {
+      "from": "agent",
+      "to": "team",
+      "label": "Up to 5 questions",
+      "variant": "return",
+      "y": 250
+    },
+    {
+      "from": "team",
+      "to": "agent",
+      "label": "Approve plan",
+      "variant": "default",
+      "y": 293
+    },
+    {
+      "from": "agent",
+      "to": "kaneo",
+      "label": "Save evidence",
+      "variant": "default",
+      "y": 336
+    },
+    {
+      "from": "agent",
+      "to": "gitlab",
+      "label": "Open merge request",
+      "variant": "default",
+      "y": 379
+    },
+    {
+      "from": "gitlab",
+      "to": "agent",
+      "label": "Review diff + SHA",
+      "variant": "return",
+      "y": 422
+    },
+    {
+      "from": "agent",
+      "to": "gitlab",
+      "label": "Comments only",
+      "variant": "default",
+      "y": 465
+    },
+    {
+      "from": "agent",
+      "to": "gitlab",
+      "label": "Fix on same branch",
+      "variant": "dashed",
+      "y": 508
+    },
+    {
+      "from": "gitlab",
+      "to": "agent",
+      "label": "Recheck new SHA",
+      "variant": "return",
+      "y": 551
+    },
+    {
+      "from": "agent",
+      "to": "team",
+      "label": "Review result",
+      "variant": "return",
+      "y": 594
+    },
+    {
+      "from": "team",
+      "to": "agent",
+      "label": "Accept MR + SHA",
+      "variant": "emphasis",
+      "y": 637
+    },
+    {
+      "from": "agent",
+      "to": "gitlab",
+      "label": "Merge reviewed SHA",
+      "variant": "emphasis",
+      "y": 680
+    },
+    {
+      "from": "gitlab",
+      "to": "agent",
+      "label": "CI + DEV results",
+      "variant": "return",
+      "y": 723
+    },
+    {
+      "from": "agent",
+      "to": "kaneo",
+      "label": "Record evidence",
+      "variant": "default",
+      "y": 766
+    },
+    {
+      "from": "team",
+      "to": "agent",
+      "label": "Approve text",
+      "variant": "default",
+      "y": 809
+    },
+    {
+      "from": "agent",
+      "to": "gitlab",
+      "label": "Publish release",
+      "variant": "default",
+      "y": 852
+    },
+    {
+      "from": "delivery",
+      "to": "gitlab",
+      "label": "Poll releases",
+      "variant": "default",
+      "y": 895
+    },
+    {
+      "from": "gitlab",
+      "to": "delivery",
+      "label": "Approved text",
+      "variant": "return",
+      "y": 938
+    }
+  ]
+}

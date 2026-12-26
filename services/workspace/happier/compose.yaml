@@ -1,0 +1,20 @@
+name: factory-team
+services:
+  relay:
+    networks: [happier]
+    image: happierdev/relay-server@sha256:4a40574b2fa700703cdcf0a5ec784d40ea93357a945e94bf3643abd4b15153aa
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${TEAM_RELAY_PORT}:3005"
+    volumes:
+      - relay:/data
+    environment:
+      HAPPIER_SERVER_UI_DIR: ""
+      HAPPIER_SERVER_UI_REQUIRED: "0"
+      AUTH_ANONYMOUS_SIGNUP_ENABLED: "false"
+      HAPPIER_FEATURE_PLANS__ENABLED: "0"
+      HAPPIER_FEATURE_SUPPORTER__ENABLED: "0"
+volumes:
+  relay:
+networks:
+  happier:

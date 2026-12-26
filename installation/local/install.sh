@@ -70,7 +70,8 @@ compose=(docker compose --env-file .site/local.env -f docker-compose.yaml)
 ./services/development/gitlab/scripts/local.sh
 echo 'GAD SDLC → http://localhost:59089'
 if [[ ${1:-} == --demo && -t 1 ]]; then
-  echo 'GitLab → authentik'
+  printf '\n%s\n%s\n\n' 'GitLab  http://gitlab.gad.localhost:59080/users/sign_in → authentik' 'Coder   http://coder.gad.localhost:59081/ → OpenID Connect'
+  printf '%-12s %s\n' 'LOGIN' 'PASSWORD'
   while IFS= read -r login; do
     file=".site/passwords/$login"
     if [[ -f $file && ! -L $file ]]; then

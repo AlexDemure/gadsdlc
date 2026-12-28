@@ -64,6 +64,8 @@ git_directories() {
     for f in "$state"/[0-9]*;do
       [[ -f $f ]] || continue
       printf '  directory = /workspace/gitlab/%s\n' "$(<"$f")"
+      # file:// clones check the Git directory separately from the worktree.
+      printf '  directory = /workspace/gitlab/%s/.git\n' "$(<"$f")"
     done
   } >"$tmp/gitconfig"
   mv -T "$tmp/gitconfig" "$root/.gitconfig"

@@ -17,7 +17,10 @@ api() {
 }
 api user | jq -e '.is_admin==true' >/dev/null
 provider=$(jq -er .provider "$cfg")
-role=$(jq -er .access "$cfg")
+default_role=$(jq -er .access "$cfg")
+owner=$(jq -er .owner "$cfg")
+dashboard=$(jq -er '.dashboard | select(.=="groups")' "$cfg")
+jq -e --arg owner "$owner" 'any(.[]; .active and .login==$owner)' configuration/users.json >/dev/null
 while read -r user; do
   login=$(jq -r .login <<<"$user")
   username=$(jq -r --arg u "$login" '.usernames[$u]//$u' "$cfg")
@@ -39,8 +42,10 @@ while read -r user; do
   else
     jq -e '.state=="active"' <<<"$record" >/dev/null || { echo "GitLab blocked $login" >&2; exit 1; }
     echo "$id" >>"$tmp/active"
+    if [[ $login == "$owner" ]]; then echo "$id" >"$tmp/owner"; fi
   fi
 done < <(jq -c '.[]' configuration/users.json)
+owner_id=$(<"$tmp/owner")
 members() {
   local page=1 batch
   while :; do
@@ -51,10 +56,12 @@ members() {
   done
 }
 while read -r group; do
-  gid=$(api "groups/$group"|jq -er --arg path "$group" 'select(.full_path==$path and .marked_for_deletion_on==null)|.id')
+  gid=$(api "groups/${group//\//%2F}"|jq -er --arg path "$group" 'select(.full_path==$path and .marked_for_deletion_on==null)|.id')
   members >"$tmp/group"
   echo "GitLab $group"
   while read -r id; do
+    role=$default_role
+    if [[ $id == "$owner_id" ]]; then role=50; fi
     level=$(jq -s --argjson id "$id" 'map(select(.id==$id))[0].access_level//0' "$tmp/group")
     if (( level == 0 )); then
       api "groups/$gid/members" -X POST -d "user_id=$id&access_level=$role" >/dev/null
@@ -70,5 +77,22 @@ while read -r group; do
     done <"$tmp/inactive"
   fi
   members >"$tmp/check"
-  jq -se --slurpfile ids "$tmp/active" --argjson r "$role" 'map(select(.access_level>=$r)|.id) as $ok | ($ids-$ok)==[]' "$tmp/check" >/dev/null
+  jq -se --slurpfile ids "$tmp/active" --argjson r "$default_role" --argjson owner "$owner_id" 'map(select(.access_level>=$r)|.id) as $ok | ($ids-$ok)==[] and any(.[]; .id==$owner and .access_level==50)' "$tmp/check" >/dev/null
 done < <(jq -r '.groups[]' "$cfg")
+
+# Стартовая страница для сотрудников из реестра SSO.
+container=gitlab
+if [[ ${1:-} == --local ]]; then
+  container=$(docker compose --env-file .site/local.env -f docker-compose.yaml ps -q gitlab)
+  [[ $container =~ ^[0-9a-f]{12,64}$ ]] || { echo "GitLab container unavailable" >&2; exit 1; }
+fi
+docker exec -e TEAM_IDS="$(paste -sd, "$tmp/active")" -e TEAM_DASHBOARD="$dashboard" "$container" gitlab-rails runner '
+  ids = ENV.fetch("TEAM_IDS").split(",").map { |id| Integer(id) }
+  dashboard = ENV.fetch("TEAM_DASHBOARD")
+  users = User.where(id: ids)
+  User.transaction do
+    users.where.not(dashboard: dashboard).each { |user| user.update!(dashboard: dashboard) }
+    raise "GitLab dashboard" unless users.count == ids.size && users.all? { |user| user.effective_dashboard_for_routing == dashboard }
+  end
+  puts "GitLab /dashboard/#{dashboard} #{ids.size}"
+'

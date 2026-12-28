@@ -22,14 +22,24 @@ api(){
 api user |jq -e '.is_admin' >/dev/null
 api application/settings -X PUT -d 'signup_enabled=false&send_user_confirmation_email=false' >/dev/null
 while read -r name;do
-  if ! api "groups/$name" >/dev/null 2>&1;then
-    api groups -d "name=$name&path=$name&visibility=private" >/dev/null
-  fi
-done < <(jq -r '.groups[]' services/development/gitlab/configuration/access.json)
+  path=
+  parent=()
+  IFS=/ read -ra segments <<<"$name"
+  for segment in "${segments[@]}";do
+    path=${path:+$path/}$segment
+    if ! record=$(api "groups/${path//\//%2F}" 2>/dev/null);then
+      record=$(api groups -d "name=$segment&path=$segment&visibility=private" "${parent[@]}")
+    fi
+    id=$(jq -er --arg path "$path" 'select(.full_path==$path)|.id' <<<"$record")
+    parent=(-d "parent_id=$id")
+  done
+done < <(jq -nr --slurpfile access services/development/gitlab/configuration/access.json --slurpfile projects configuration/projects.json '
+  ($access[0].groups + ($projects[0] | map(split("/")[:-1] | join("/")))) | unique[]')
 ./services/development/gitlab/scripts/access.sh --local
 while read -r path;do
   if ! api "projects/${path//\//%2F}" >/dev/null 2>&1;then
-    group=$(api "groups/${path%/*}" |jq -er .id)
+    parent=${path%/*}
+    group=$(api "groups/${parent//\//%2F}" |jq -er .id)
     api projects -X POST -d "namespace_id=$group&path=${path##*/}&name=${path##*/}&visibility=private&initialize_with_readme=true&default_branch=main" >/dev/null
   fi
 done < <(jq -r '.[]' configuration/projects.json)

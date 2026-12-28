@@ -80,8 +80,8 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 | `configuration/users.json` | Уникальные `login` и `email`, имя `name`, признак активности `active` |
 | `configuration/corporate.json` | VPN и Exchange. По умолчанию выключены. При включении заполните таблицу ниже и повторите `./install.sh`. |
 | `configuration/access.json` | Приложения Authentik в `local` и логин оператора в `operator` |
-| `configuration/projects.json` | Репозитории в формате `группа/проект` |
-| `services/development/gitlab/configuration/access.json` | Группы, уровень доступа и соответствия логинов GitLab |
+| `configuration/projects.json` | Репозитории в формате `группа/подгруппа/проект` |
+| `services/development/gitlab/configuration/access.json` | Группы GitLab и соответствия логинов. В small-team у manager роль Owner, у остальных участников Maintainer. После входа открывается список групп |
 | `webserver/configuration/links.json` | Раздел, название, описание, поддомен, порт, путь и при необходимости признак `operator` |
 | `services/<раздел>/<сервис>/` | Настройки контейнера, подключения и начальной настройки сервиса |
 | `installation/local/override.yaml` | Локальная сеть, адреса возврата SSO и обратный прокси |

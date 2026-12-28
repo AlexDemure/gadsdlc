@@ -2,7 +2,9 @@
   "groups": [
     "small-team"
   ],
-  "access": 30,
+  "access": 40,
   "provider": "openid_connect",
-  "usernames": {}
+  "usernames": {},
+  "owner": "manager",
+  "dashboard": "groups"
 }

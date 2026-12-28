@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$(realpath "$0")")"
-for cmd in docker jq openssl flock curl sha256sum; do command -v "$cmd" >/dev/null || { echo "Missing $cmd" >&2; exit 1; };done
+for cmd in docker git systemctl jq openssl flock curl sha256sum; do command -v "$cmd" >/dev/null || { echo "Missing $cmd" >&2; exit 1; };done
 docker compose version >/dev/null
 export COMPOSE_PROJECT_NAME=gadsdlc
 if [[ -s .site/project-name ]]; then

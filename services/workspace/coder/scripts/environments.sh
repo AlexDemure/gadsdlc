@@ -60,7 +60,7 @@ for profile in .site/profiles/*/*; do
   file=$state/$login-$mode
   mkdir -p "$file"
   coder_api "workspacebuilds/$id/state" </dev/null |jq -er '.resources[]|select(.type=="coder_agent")|.instances[0].attributes.token|select(length>0)' >"$file/token"
-  args=()
+  args=(--mount "type=bind,src=$PWD/.site/checkout,dst=/workspace/gitlab,readonly")
   if jq -e --arg login "$login" ".enabled and (.users | index(\$login)!=null)" configuration/corporate.json >/dev/null;then
     args+=(-v "$PWD/.site/vpn/$login/vpn.curl:/home/node/.config/workspace/vpn.curl:ro")
   fi
@@ -94,6 +94,7 @@ for profile in .site/profiles/*/*; do
     -v "$PWD/$file/token:/run/secrets/coder:ro" -v "$PWD/$profile:/home/node/.agents:ro" \
     -v "$PWD/$profile/instructions.md:/workspace/AGENTS.md:ro" \
     "${args[@]}" "$project-agent" >/dev/null
+  docker exec -u node "$name" mkdir -p /workspace/personal/files /workspace/personal/documents
 done
 while read -r name;do
   if [[ -n $name && ! -v enabled[$name] ]];then docker stop "$name" >/dev/null;fi

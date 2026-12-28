@@ -71,6 +71,8 @@ compose=(docker compose --env-file .site/local.env -f docker-compose.yaml)
 ./services/identity/authentik/scripts/local.sh
 "${compose[@]}" up -d kaneo-api
 ./services/development/kaneo/install.sh
+./services/development/gitlab/scripts/local.sh
+./services/development/gitlab/scripts/source-install.sh --local http://127.0.0.1:59080
 ./services/workspace/coder/scripts/profiles.sh
 "${compose[@]}" up -d --wait database
 "${compose[@]}" create --no-recreate coder
@@ -78,7 +80,6 @@ compose=(docker compose --env-file .site/local.env -f docker-compose.yaml)
 "${compose[@]}" up -d
 ./services/administration/termix/setup.sh
 ./services/storage/seafile/scripts/local.sh
-./services/development/gitlab/scripts/local.sh
 echo 'GAD SDLC → http://localhost:59089'
 if [[ -t 1 ]]; then
   printf '\n%s\n%s\n\n' 'GitLab  http://gitlab.gad.localhost:59080/users/sign_in → authentik' 'Coder   http://coder.gad.localhost:59081/ → OpenID Connect'

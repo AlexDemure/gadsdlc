@@ -57,6 +57,7 @@ services:
       - ./.volumes/gitlab/config:/etc/gitlab
       - ./.volumes/gitlab/logs:/var/log/gitlab
       - ./.volumes/gitlab/data:/var/opt/gitlab
+      - ./services/development/gitlab/scripts/source-hook.sh:/opt/gitlab/embedded/service/gitlab-rails/file_hooks/workspace-sources:ro
     logging:
       driver: json-file
       options:

@@ -16,7 +16,7 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 
 | Требование | Значение |
 | --- | --- |
-| Хост | Linux x86_64, Docker Compose v2 с поддержкой `include` |
+| Хост | Linux x86_64, Git, systemd с пользовательской сессией, Docker Compose v2 с поддержкой `include` |
 | Утилиты | Bash, Git, curl, jq, OpenSSL, flock, sha256sum |
 | Сеть | Интернет для установки, локальные порты `59000` и `59080–59091` |
 | Публикация | Перед внешним доступом настройте HTTPS, адреса возврата OAuth и смените начальные пароли |
@@ -80,6 +80,7 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 | `configuration/users.json` | Уникальные `login` и `email`, имя `name`, признак активности `active` |
 | `configuration/corporate.json` | VPN и Exchange. По умолчанию выключены. При включении заполните таблицу ниже и повторите `./install.sh`. |
 | `configuration/access.json` | Приложения Authentik в `local` и логин оператора в `operator` |
+| `/workspace/gitlab` | Общие исходники только для чтения. Файловый хук GitLab обновляет основную ветку для всех рабочих мест. Для правок создайте личную рабочую копию |
 | `configuration/projects.json` | Репозитории в формате `группа/подгруппа/проект` |
 | `services/development/gitlab/configuration/access.json` | Группы GitLab и соответствия логинов. В small-team у manager роль Owner, у остальных участников Maintainer. После входа открывается список групп |
 | `webserver/configuration/links.json` | Раздел, название, описание, поддомен, порт, путь и при необходимости признак `operator` |

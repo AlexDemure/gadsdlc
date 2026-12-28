@@ -2,6 +2,6 @@
   deny /{,usr/}bin/{git,git-*,docker,docker-compose,podman,nerdctl,kubectl,helm} rx,
   deny /usr/lib/git-core/** rx,
   deny /{,var/}run/{docker.sock,podman/podman.sock,containerd/containerd.sock} rw,
-  deny /workspace/projects/**/.git{,/**} rwklx,
-  deny /workspace/projects/** wklx,
+  deny /workspace/{projects,gitlab,shared}/**/.git{,/**} rwklx,
+  deny /workspace/{projects,gitlab,shared}/** wklx,
   deny /workspace/**/.git{,/**} wkl,

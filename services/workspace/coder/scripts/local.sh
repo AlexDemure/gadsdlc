@@ -48,4 +48,5 @@ while read -r user;do
     jq -e --arg u "$login" --arg mail "$(jq -r .email <<<"$user")" 'any(.users[];.username==$u and .email==$mail and .login_type=="oidc" and .status!="suspended")' <<<"$accounts" >/dev/null
   fi
 done < <(jq -c ".[]" "$users_file")
+source services/workspace/coder/scripts/environments.sh
 coder_api users/logout -X POST >/dev/null

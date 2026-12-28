@@ -1,73 +1,491 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GAD SDLC / Digital Workspace</title>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Workspace / Рабочее место</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172541;font:16px/1.5 system-ui,sans-serif}
-main{width:min(1160px,92%);margin:28px auto}nav,header,article,a,summary,.line{display:flex;justify-content:space-between;align-items:center;gap:12px}
-nav{font-size:13px;font-weight:650;margin-bottom:20px;letter-spacing:.07em}
-header{background:radial-gradient(circle at 90% 150%,#196b75,transparent 58%),#152844;color:white;border-radius:22px;padding:34px;flex-wrap:wrap}
-small{color:#83e5cd}h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;line-height:1.04;margin:16px 0}
-p{margin:0;color:#52637c;font-size:14px}header p{color:#d8e6f4}aside{display:grid;gap:12px;flex:0 1 345px}
-aside div{border-left:2px solid #68d7bf;padding-left:16px}h2{font-size:21px;letter-spacing:-.025em;margin:28px 0 14px}
-section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-article,details{align-items:stretch;flex-direction:column;background:white;border-radius:16px;padding:20px;border:1px solid #e1e6ef}
-h3{margin:0;font-size:19px;display:flex;align-items:center;gap:12px}article p{flex:1}
-h3 span{width:34px;height:34px;background:#e4f6f1;color:#206661;border-radius:9px;display:grid;place-items:center;font-size:14px}
-a,button{color:#2457a5;text-decoration:none;font-weight:600;font-size:14px}article a{border-top:1px solid #e4ecf1;padding-top:12px}
-a:hover{text-decoration:underline}details{margin-top:18px}button,summary{cursor:pointer}button,input{padding:10px 14px;border:1px solid #d5deed;background:white;border-radius:10px}input{width:100%;margin-top:20px;font:inherit}
-.line{flex-wrap:wrap;margin:12px 0}code{overflow-wrap:anywhere}summary{font-weight:600}summary:after{content:'+'}details[open] summary:after{content:'−'}
-@media(max-width:850px){section{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){section{grid-template-columns:1fr}header{padding:22px}}
-</style>
-<main><nav>GAD / SDLC <a href="http://authentik.gad.localhost:59000/if/user/">Мой профиль ↗</a></nav>
-<header><div><small>SELF-HOSTED AI WORKSPACE</small><h1>Digital Workspace</h1><p>Один вход через Authentik</p></div>
-<aside><div>Cowork<p>Личные черновики, отчёты и медиа</p></div><div>Development<p>История → ревью → приёмка → релиз</p></div></aside></header>
-<details><summary>Подключение клиентов</summary>
-<p>Откройте Coder через OpenID Connect. Для VS Code, Cursor и Orca выберите SSH и подключитесь к созданной среде. Для Happier используйте этот сервер при привязке устройства.</p>
-<div class="line"><code>http://happier.gad.localhost:59082</code><button data-copy>Скопировать адрес</button></div>
-<div class="line"><code>coder login http://coder.gad.localhost:59081</code><button data-copy>Скопировать команду</button></div>
-</details>
-<input type="search" aria-label="Поиск сервиса" placeholder="Найти сервис">
-<div id="catalog"></div><p role="status"></p></main>
-<script>
-const catalog=document.querySelector('#catalog'),statusLine=document.querySelector('[role=status]'),search=document.querySelector('input');
-const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
-async function start(){
- const [response,access]=await Promise.all([fetch('/services.json'),fetch('/operator')]);
- if(!response.ok)throw Error();
- const operator=access.ok&&(await access.text()).trim()==='yes';
- const items=await response.json();
- function render(){
-  catalog.replaceChildren();const groups=new Map();
-  for(const [category,title,info,host,port,path,role] of items){
-   if(role&&!operator)continue;
-   if(![category,title,info,host].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))continue;
-   if(!groups.has(category)){const grid=el('section');groups.set(category,grid);catalog.append(el('h2',category),grid)}
-   const card=el('article'),label=el('h3'),link=el('a','Открыть'),base='http://'+host+'.gad.localhost:'+port;
-   label.append(el('span',title.slice(0,2).toUpperCase()),title);
-   link.href=base+path;link.target='_blank';link.rel='noopener noreferrer';link.append(el('span','↗'));link.setAttribute('aria-label','Открыть '+title);
-   card.append(label,el('p',info));
-   if(host==='cliproxy'){
-    const copy=el('button','Скопировать ключ управления');
-    copy.dataset.key='cliproxy';card.append(el('code',base),copy);
-   }
-   groups.get(category).append(card);card.append(link);
-  }
-  if(!groups.size)catalog.append(el('p','Сервисы не найдены'));
- }
- render();search.oninput=render;
+*{box-sizing:border-box}
+body{margin:0;color:#16243b;background:#f4f6fa;font:15px/1.45 system-ui,-apple-system,sans-serif}
+[hidden]{display:none!important}
+#directory,.mast>div,main{width:min(1240px,93%);margin:auto}
+.mast{background:white;border-bottom:1px solid #dfe5ed}
+.mast>div,.mast a,.mast strong,.dir-heading{display:flex;align-items:center}
+.mast>div{gap:20px;min-height:72px}
+.mast strong{font-size:22px;gap:10px;letter-spacing:-.7px}
+.mast a{font-size:14px;color:#425675;text-decoration:none}
+.mast span{margin-left:auto;font-weight:600}
+.dir-heading{justify-content:space-between;margin:33px 0 17px;gap:18px}
+.dir-heading h1{font-size:clamp(26px,3vw,34px);line-height:1.2;letter-spacing:-.04em;margin:4px 0}
+#today{color:#57677d;font-size:14px;font-variant-numeric:tabular-nums}
+#directory .searchbox{display:flex;align-items:center;gap:10px;background:white;border:1px solid #cfd8e5;border-radius:12px;width:min(420px,45%);padding:0 15px;color:#687b99}
+#directory .searchbox:focus-within{outline:2px solid #507ecc}
+#directory #serviceSearch{width:100%;margin:0;min-width:0;font:inherit;box-shadow:none;padding:13px 0;background:none;color:#16243b;outline:none;border:none}
+:root{--ink:#17243a;--muted:#57677d;--line:#dce4ee;--accent:#2055ba}
+h1,h2,h3,p{margin:0}button,summary{cursor:pointer}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #6095ee;outline-offset:3px}
+#directory{padding-bottom:32px}.dir-heading{margin:24px 0 18px}
+#factoryArea{width:100%;margin:0}
+#factoryArea footer,#factoryArea #noServices{display:none}
+#directory .block{margin:28px 0 0;padding:0;border:0;box-shadow:none;background:none;min-width:0}
+#directory .sectionTitle{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+#directory .sectionTitle h2{font-size:21px;line-height:1.3;letter-spacing:-.5px;margin:0}
+.sectionTitle small,#loginStatus{font-size:13px;font-weight:450;color:#566984}
+#loginStatus:empty{display:none}
+#directory button,#directory summary,#directory a{touch-action:manipulation}
+#directory .panel{border:1px solid var(--line);border-radius:15px;background:white;min-width:0;overflow:clip}
+#directory .choice,#directory .clientButton{display:flex;align-items:center;gap:12px;min-width:0;background:white;box-shadow:none;color:var(--ink);font:inherit;text-align:left;justify-content:flex-start;line-height:1.3;white-space:normal}
+#directory .clientButton:after{content:'';flex:none;width:7px;height:7px;border:solid #72839a;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 4px 3px auto}
+#directory [aria-expanded=true]:after{transform:rotate(225deg);margin-top:5px}
+#directory .clientButton:hover,#directory .clientButton[aria-expanded=true]{border-color:#6d93df;background:#f6f9ff}
+#directory #training summary{display:flex;align-items:center;padding:15px 18px;gap:12px;list-style:none}
+#training summary::-webkit-details-marker{display:none}
+#directory #training .sectionTitle{margin:0}
+#training summary:after{content:'';flex:none;width:8px;height:8px;border:solid #526984;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 3px 4px auto}
+#training details[open]>summary:after{transform:rotate(225deg);margin-top:7px}
+#training summary:hover{background:#f6f9ff}
+#directory .lessons{display:grid;grid-template-columns:230px minmax(0,1fr);margin-top:12px;gap:18px;padding:18px;align-items:start}
+.lessonMenu{max-height:clamp(410px,40vw,530px);overflow:auto;padding-right:8px;scrollbar-width:thin}
+.lessonGroup{display:grid;gap:1px}
+.lessonGroup+.lessonGroup{margin-top:24px}
+#directory .lessonGroup h3{position:sticky;top:0;z-index:1;background:white;padding:5px 0;margin:0 10px 5px;color:#516785;font-size:13px;font-weight:700}
+#directory .choice{padding:6px 10px;font-size:14px;border:0;border-radius:9px;font-weight:500;overflow-wrap:anywhere}
+#directory .choice:hover{background:#f4f7fc}
+#directory .choice[aria-pressed=true]{color:#154aac;background:#e8f0ff;font-weight:650}
+.chapters{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#directory .chapters button{font-size:13px;font-weight:500;line-height:1.4;padding:7px 10px;background:#eff5ff;color:#174eab;border:0;border-radius:8px;font-variant-numeric:tabular-nums}
+#directory .chapters button:hover{background:#dce9ff}
+.lessonView{min-width:0}.lessonView video{display:block;width:100%;aspect-ratio:16/10;background:#0a1427;border-radius:10px}
+#directory .lessonView h3{margin:0 0 10px;font-size:17px}
+#directory .lessonView p,#directory .setup p{margin:8px 0 0;color:#425875;font-size:14px}
+#directory .textGuide{padding:10px 12px;line-height:1.55;overflow-wrap:anywhere}
+#directory .textGuide>div{padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+#directory .textGuide p{margin:4px 0 0}
+#directory .lessonView .example{padding:12px 14px;background:#f3f6fb;border-radius:10px;user-select:all;color:var(--ink)}
+.controlRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+#directory .controlRow>a,#directory .controlRow>button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#eef4ff;color:#184da7;min-height:36px;border-radius:8px;border:1px solid #dae5fa;font-size:13px;font-weight:600;padding:7px 12px}
+#directory .controlRow>a:first-child{background:#2056be;color:white;border-color:#2056be}
+#directory .controlRow>:hover{box-shadow:inset 0 0 0 1px #5580d5}
+#directory .clientList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#directory .clientButton{padding:14px;border:1px solid var(--line);border-radius:12px;font-weight:650}
+#directory .setup{padding:16px 20px;margin-top:10px}
+#directory .setup pre{padding:12px;border-radius:8px;color:#203e6b;background:#f2f6fc;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0}
+#directory .setup dl,#directory .setup .path,:is(#accounts,#localAccount) dl{margin:12px 0 0;max-width:100%}
+#directory .setup code,:is(#accounts,#localAccount) code{overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}
+#directory .badgeIcon,#directory .badgeIcon svg,#directory .badgeIcon img{width:30px;height:30px;flex:none;display:grid;place-items:center;object-fit:contain}
+.badgeIcon{font-weight:700;color:#214a8c;background:#eef3fd;border-radius:8px}
+#directory .catalogGrid{display:flex;flex-wrap:wrap;gap:0;background:white;box-shadow:none}
+#directory .toolEntry,#directory .navEntry{display:flex;align-items:center;gap:12px;padding:14px 16px;min-width:0;background:white;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+#directory .navEntry:after{content:"↗";font-size:15px;color:#5679af;margin-left:auto}
+#directory .navEntry:hover{color:#174caa;background:#f6f9ff}
+.toolEntry small,.navEntry small{display:block;color:#546782;font-size:13px;font-weight:400;margin:2px 0 0}
+#directory-empty{margin:22px 0}
+@media(max-width:980px){
+ #directory .clientList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #directory .lessons{grid-template-columns:180px minmax(0,1fr)}
 }
+@media(max-width:720px){
+ #directory .dir-heading{flex-direction:column;align-items:start;gap:14px}
+ #directory .searchbox{width:100%}.mast>div{min-height:54px;gap:10px}.mast a,.mast span{font-size:12px}
+ #directory .sectionTitle{gap:4px 9px;flex-direction:row}
+ #directory .clientButton{padding:12px;gap:8px;font-size:14px}
+ #directory .clientList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #directory .clientList{gap:7px}
+ #directory .lessons{grid-template-columns:minmax(0,1fr);padding:10px;gap:12px}
+ #directory .lessonMenu{max-height:295px;padding:0}
+ #directory .lessonView{grid-row:1}
+ #directory .lessonGroup{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #directory .lessonGroup h3{grid-column:1/-1}
+ #directory .choice{padding:8px;font-size:13px;background:#f4f6fb}
+ #directory .badgeIcon,#directory .badgeIcon svg,#directory .badgeIcon img{width:26px;height:26px}
+}
+#directory .toolEntry,#directory .navEntry{flex:1 1 32%;box-shadow:1px 0 #e4e9f1,0 1px #e4e9f1;z-index:0;background:transparent}
+@media(max-width:980px){#directory .toolEntry,#directory .navEntry{flex-basis:49%}}
+@media(max-width:720px){
+ #directory .toolEntry,#directory .navEntry{flex-basis:100%}
+ #clients .clientButton:last-child:nth-child(odd){grid-column:1/-1}
+ #directory #training .sectionTitle{flex-direction:row;align-items:baseline;gap:8px}
+}
+#directory .sectionTitle #loginStatus{margin-left:auto}
+#directory .choice:focus-visible{outline-offset:-3px}
+#directory .navEntry:focus-visible{outline-offset:-3px}
+#directory .controlRow>a[hidden]{display:none}
+@media(max-width:720px){#directory .sectionTitle #loginStatus{margin:0}}
+#directory .lessonView video.chat{aspect-ratio:16/10;max-height:74vh;object-fit:contain;background:white;border:1px solid var(--line)}
+#directory #accounts{display:grid;gap:14px;min-width:0}
+:is(#accounts,#localAccount) .accountGroup{margin:0;padding:0;min-width:0}
+:is(#accounts,#localAccount) .groupHead,.accessCell{display:flex;align-items:center;gap:12px;padding:15px 18px;min-width:0}
+:is(#accounts,#localAccount) .groupHead{background:#fafbfd;border-bottom:1px solid var(--line);flex-wrap:wrap}
+:is(#accounts,#localAccount) .groupHead h3{margin:0;font-size:16px;line-height:1.35;color:var(--ink)}
+:is(#accounts,#localAccount) .authTag{font-size:12px;font-weight:550;color:#40597b;background:#eaf0f8;border-radius:6px;padding:4px 9px}
+:is(#accounts,#localAccount) .groupHead .accessAction{margin-left:auto}
+:is(#accounts,#localAccount) .accessGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden}
+:is(#accounts,#localAccount) .accessGrid:has(>.accessCell:only-child){grid-template-columns:1fr}
+@media(min-width:981px){:is(#accounts,#localAccount) [data-key=google] .accessGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+:is(#accounts,#localAccount) .accessCell{box-shadow:1px 0 #e4e9f1,0 1px #e4e9f1;flex-wrap:wrap;row-gap:6px;min-height:77px}
+:is(#accounts,#localAccount) .serviceLabel{display:grid;gap:4px;justify-items:start;flex:1 1 98px;min-width:0}
+:is(#accounts,#localAccount) .serviceLabel strong{font-size:14px;line-height:1.35;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+:is(#accounts,#localAccount) .state{display:inline-flex;align-items:center;gap:6px;color:#586b83;font-size:12px;font-weight:500;line-height:1.4}
+:is(#accounts,#localAccount) .state:before{content:'';width:6px;height:6px;border-radius:100%;background:#a4b1c2}
+:is(#accounts,#localAccount) .state.description:before{display:none}
+:is(#accounts,#localAccount) .state.good{color:#14725b}
+:is(#accounts,#localAccount) .state.good:before{background:#20a37a}
+:is(#accounts,#localAccount) .badgeIcon,#clients .badgeIcon{background:none}
+:is(#accounts,#localAccount) .connectionSource,:is(#accounts,#localAccount) .integrations,:is(#accounts,#localAccount) .person{display:contents;background:none;margin:0;padding:0;border:0;box-shadow:none}
+:is(#accounts,#localAccount) .person .signals,:is(#accounts,#localAccount) .person .card-heading,:is(#accounts,#localAccount) .person>p,:is(#accounts,#localAccount) .person>small,:is(#accounts,#localAccount) .problem:empty{display:none}
+:is(#accounts,#localAccount) .problem{margin:10px 18px 14px;color:#a43840;font-size:14px;flex-basis:100%}
+:is(#accounts,#localAccount) .problem.checking{color:#2154b2}
+:is(#accounts,#localAccount) .person form:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;order:1;align-items:end;gap:12px;padding:16px 18px;border-top:1px solid var(--line);margin:0}
+:is(#accounts,#localAccount) .person label,#directory .copyField code,#directory .setup dt,:is(#accounts,#localAccount) dt{font:500 13px/1.45 system-ui;color:#405673;margin:0}
+:is(#accounts,#localAccount) .person label{display:grid;gap:6px;min-width:0}
+:is(#accounts,#localAccount) .person label input{margin:0;background:#f8fafc;border:1px solid #d8e1ee;color:var(--ink);font-size:14px;line-height:1.4;padding:0 12px;width:100%;min-width:0;border-radius:9px;height:42px}
+:is(#accounts,#localAccount) input:focus{outline:2px solid #8eaff4;outline-offset:1px}
+:is(#accounts,#localAccount) .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0}
+:is(#accounts,#localAccount) .person>.actions:not(:empty){padding:0 18px 14px;justify-content:flex-end}
+:is(#accounts,#localAccount) .accessAction,:is(#accounts,#localAccount) .accessCell a,:is(#accounts,#localAccount) .actions button,:is(#accounts,#localAccount) .person form button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;text-decoration:none;padding:7px 12px;background:white;border:1px solid #cedbed;color:#214f9f;border-radius:8px;font:600 13px/1.3 system-ui;box-shadow:none;white-space:normal}
+:is(#accounts,#localAccount) .actions .unlink{color:#a73542}
+:is(#accounts,#localAccount) .person form button{height:42px;background:#2156ba;color:#fff;border-color:#2156ba}
+:is(#accounts,#localAccount) button:hover,:is(#accounts,#localAccount) .accessCell a:hover{filter:brightness(.96)}
+.keyHelp{margin:12px 0 0;color:#52617a;font:14px/1.5 system-ui}
+:is(#accounts,#localAccount) .credentials{display:block;padding:16px 18px}
+#directory .setup dl,:is(#accounts,#localAccount) .credentials dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0;min-width:0}
+#directory .setup dl{margin-top:14px}
+#directory .setup dl>div,:is(#accounts,#localAccount) .credentials dl>div{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:0;margin:0;min-width:0;background:none;border:0}
+#directory dd.copyField,#directory .setup .path{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;background:#f8fafc;border:1px solid #d8e1ee;border-radius:9px;min-height:42px;padding:4px 5px 4px 12px}
+#directory .setup .path{margin-top:14px}
+#directory .copyField code,#directory .setup .path code{padding:0;background:none;font:500 14px/1.4 ui-monospace,monospace;color:#193352;letter-spacing:.01em}
+#directory .copyField button,#directory .setup .path button{background:#e8effc;color:#2457a9;display:grid;place-items:center;min-width:32px;height:32px;border:0;border-radius:6px;padding:6px;box-shadow:none}
+#directory .clientButton{display:grid;grid-template-columns:32px minmax(0,1fr) 9px;gap:10px;align-items:center;min-height:80px}
+#directory .clientButton span:not(.badgeIcon){display:grid;gap:3px;font-size:15px;line-height:1.3}
+#directory .clientButton small{font-weight:450;font-size:12px;color:#5a6e89}
+#directory .setup{padding:18px}
+#directory .setup .controlRow{margin-top:12px}
+#directory .setup p{margin:0}
+@media(max-width:980px){
+ :is(#accounts,#localAccount) .accessGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px){
+ :is(#accounts,#localAccount) .groupHead,:is(#accounts,#localAccount) .accessCell,:is(#accounts,#localAccount) .credentials,:is(#accounts,#localAccount) .person form:not([hidden]),#directory .setup{padding:13px}
+ :is(#accounts,#localAccount) .groupHead{gap:8px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;row-gap:3px}
+ :is(#accounts,#localAccount) .groupHead .badgeIcon{grid-row:1/3}
+ :is(#accounts,#localAccount) .groupHead .authTag{grid-column:2;justify-self:start;padding:2px 6px;font-size:11px}
+ :is(#accounts,#localAccount) .groupHead h3{font-size:15px}
+ :is(#accounts,#localAccount) .groupHead .accessAction{grid-column:3;grid-row:1/3}
+ :is(#accounts,#localAccount) .accessCell{min-height:66px;column-gap:8px}
+ :is(#accounts,#localAccount) .accessGrid,:is(#accounts,#localAccount) [data-key=gitlab] .accessGrid,:is(#accounts,#localAccount) .person form:not([hidden]),#directory .setup dl,:is(#accounts,#localAccount) .credentials dl{grid-template-columns:minmax(0,1fr)}
+ :is(#accounts,#localAccount) .person form button{justify-self:stretch}
+ :is(#accounts,#localAccount) .serviceLabel{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
+ :is(#accounts,#localAccount) .serviceLabel strong{font-size:13px}
+ :is(#accounts,#localAccount) [data-key=gitlab] .serviceLabel{display:grid}
+ #directory .clientButton{grid-template-columns:26px minmax(0,1fr) 8px;gap:7px;min-height:72px;padding:10px}
+ #directory .clientButton span:not(.badgeIcon){font-size:14px}
+ #directory .clientButton small{font-size:11px}
+}
+:is(#accounts,#localAccount) .person .toggleCredentials,:is(#accounts,#localAccount) .person:has(form[hidden])>.actions .unlink,:is(#accounts,#localAccount) .person:has(form[hidden])>.actions:not(:has(button:not(.unlink,.toggleCredentials))){display:none}
+:is(#accounts,#localAccount) .person:has(form:not([hidden])){display:flex;flex-direction:column}
+:is(#accounts,#localAccount) .person>.problem{order:2;flex-basis:auto}
+:is(#accounts,#localAccount) .person>.actions{order:3}
+:is(#accounts,#localAccount) [data-key=gitlab] form:not([hidden]){grid-template-columns:minmax(0,1fr) auto}
+:is(#accounts,#localAccount) .accessCell a:hover,:is(#accounts,#localAccount) .accessAction:hover{background:#edf4ff;border-color:#acc3e7}
+:is(#accounts,#localAccount) .person label input,#directory .copyField code{font-size:14px}
+:is(#accounts,#localAccount) .person label input::placeholder{color:#7d8ba1}
+:is(#accounts,#localAccount) .person form button{min-width:115px}
+:is(#accounts,#localAccount) .accountGroup .connectionSource>.integrations{padding:0}
+#directory .clientButton small{justify-self:start;color:#496180}
+#directory .setup pre{font-size:13px;line-height:1.55}
+#directory .copyField.privateValue code{font-size:15px;letter-spacing:1.5px}
+#directory .copyField code{flex:1}
+#directory .copyField:before{content:"";flex:none;width:17px;height:17px;background:#627792;mask:var(--glyph) center/contain no-repeat}
+#directory .loginValue{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' fill='none' stroke-width='1.8'%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3Cpath d='M4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2'/%3E%3C/svg%3E")}
+#directory .privateValue{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' fill='none' stroke-width='1.8'%3E%3Crect x='4' y='10' width='16' height='12' rx='3'/%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3M12 14v4'/%3E%3C/svg%3E")}
+@media(max-width:720px){
+ :is(#accounts,#localAccount) [data-key=gitlab] form:not([hidden]){grid-template-columns:1fr}
+ :is(#accounts,#localAccount) .person form button{min-width:0}
+ :is(#accounts,#localAccount) .person label input{font-size:16px}
+}
+@media(max-width:380px){
+ #directory .clientButton{padding:9px;gap:6px;grid-template-columns:22px minmax(0,1fr) 8px}
+ #directory .clientButton span:not(.badgeIcon){font-size:13px}
+ #directory .clientButton .badgeIcon,#directory .clientButton .badgeIcon svg{width:22px;height:22px}
+ :is(#accounts,#localAccount) .groupHead .authTag{font-size:10px}
+}
+#directory .localHelp{border:0;border-radius:16px;width:min(940px,94vw);max-height:90dvh;padding:0 18px 16px;box-sizing:border-box;color:var(--ink);overscroll-behavior:contain}
+.localHelp::backdrop{background:#10203988}
+body:has(.localHelp[open]){overflow:hidden}
+#directory .localBar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px 0;background:white;z-index:3}
+#directory .localBar h3{margin:0}
+#directory .localBar button{padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:white;cursor:pointer}
+#directory .localHelp .textGuide>h3{display:none}
+#directory .textGuide .setup{border:0;box-shadow:none;padding:0;margin:0 0 16px}
+:is(#accounts,#localAccount) .accessCell a.accessAction{white-space:nowrap}
+:is(#accounts,#localAccount) .loginPanel{border-top:1px solid var(--line);background:#fafbfd}
+:is(#accounts,#localAccount) .loginPanel summary{cursor:pointer;padding:13px 18px;font:600 14px/1.5 system-ui;color:#2457a9}
+:is(#accounts,#localAccount) .loginRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 18px;border-top:1px solid var(--line);background:white;font-size:14px}
+:is(#accounts,#localAccount) .loginRow strong{font-weight:500}
+:is(#accounts,#localAccount) .loginRow .actions{margin:0;padding:0}
+#directory .firstAccess:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px;margin:0 0 20px}
+#directory .firstAccess small{display:block;color:#526984;margin-top:5px;font-size:14px}
+#directory .firstAccess button{padding:9px 16px;border:0;border-radius:8px;background:#2156ba;color:#fff;cursor:pointer;font:600 14px/1.35 system-ui}
+#directory .firstAccess button:disabled{opacity:.6;cursor:progress}
+#directory .guide{padding:18px 22px;display:grid;gap:12px;border-top:1px solid var(--line)}
+#directory .guide p{color:var(--muted);max-width:84ch}
+#directory .command{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+#directory .command code{background:#f4f7fc;padding:9px 13px;border-radius:8px;overflow-wrap:anywhere;min-width:0}
+#directory .command button{border:0;padding:9px 13px;border-radius:8px;background:#eef4ff;color:#184da7;font-weight:600}
+#directory .clientButton small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+#directory .groupHead a{margin-left:auto;color:var(--accent);font-size:14px;text-decoration:none}
+#directory .credentialsBox{padding:15px 18px}
+#directory .credentialsBox .command{margin:0}
+.mast span{overflow-wrap:anywhere;min-width:0}
+#directory .connectionGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr))}
+#directory .connectionGrid .command{width:100%;margin:6px 0 0;background:#f4f7fc;border-radius:8px;gap:4px;flex-wrap:nowrap}
+#directory .connectionGrid code{flex:1;font-size:12px;padding:8px}
+#directory .connectionGrid button{min-width:36px;font-size:17px;padding:6px}
+#directory .connectionGrid button[data-result]{font-size:12px}
+#directory .lessons{margin-top:0}
+#directory .textGuide .command{margin-top:9px}
+#directory .clientBox{display:grid;align-content:start;gap:7px;padding:14px;min-width:0}
+#directory .clientTop{display:flex;align-items:center;width:100%;gap:9px;min-height:40px;font-size:15px;font-weight:600}
+#directory .clientTop span:nth-child(2),#directory .clientTop strong{flex:1}
+#directory .clientTop small,#directory .clientBox>small,#directory .connectionGrid small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+#directory #accounts .accessCell a.compact,#directory .compact{box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:1px solid var(--line);border-radius:8px;color:#2459ab;background:white}
+#directory .compact:hover{background:#e8f1ff;border-color:#aec6f3}
+#directory .groupHead .compact{margin-left:auto}
+#directory .field{display:flex;align-items:center;gap:4px;padding:2px 3px 2px 9px;border-radius:8px;background:#f4f7fc;min-width:0;width:100%;box-sizing:border-box}
+#directory .field code{overflow-wrap:anywhere;white-space:normal;font:12px ui-monospace,monospace;flex:1;min-width:0;width:0;color:#2c4362;background:transparent;border:0;padding:0}
+#directory .field .compact{border:0;background:transparent}
+#directory .connectionGrid .accessCell{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:6px}
+#directory .indicator{width:9px;height:9px;flex:none;border-radius:50%;background:#df9e12;box-shadow:0 0 0 3px #fdf2d7;margin:0 5px}
+#directory .indicator[data-state=available]{background:#149067;box-shadow:0 0 0 3px #ddf5eb}
+#directory .indicator[data-state=error]{background:#da3e47;box-shadow:0 0 0 3px #ffe2e6}
+@media(max-width:570px){#directory .clientList{grid-template-columns:1fr}#directory .groupHead{display:flex;gap:8px}#directory .connectionGrid .accessCell{display:grid}}
+</style>
+<div class="mast"><div><strong><svg width="26" height="27" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ed131c" d="M1 9 16 1l15 8-15 8zM1 16l5-3 10 5 10-5 5 3-15 8zM1 23l5-3 10 5 10-5 5 3-15 8z"/></svg>Workspace</strong><span><span id="login"></span></span><a href="/outpost.goauthentik.io/sign_out">Выйти</a></div></div>
+<div id="directory">
+<div class="dir-heading"><div><div id="today"></div><h1>Рабочее место</h1></div>
+<label class="searchbox"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="serviceSearch" type="search" placeholder="Найти сервис, клиент или режим" aria-label="Поиск по рабочему месту"></label></div>
+<p id="directory-empty" hidden>Ничего не найдено. Попробуйте другое название сервиса или команды.</p>
+<main id="factoryArea"></main>
+<p role="status"></p></div>
+<script>
+const $=id=>document.getElementById(id);
+const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
+const clock=()=>{$('today').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date())};
+clock();setInterval(clock,30000);
+const button=(text,cls)=>{const b=node('button',text,cls);b.type='button';return b};
+function linkTo(text,url){
+ const a=node('a',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+}
+const symbols={
+ cliproxy:['#6547b4','M7 10l6 6-6 6 M16 22h9 M17 10h8'],
+ vpn:['#148372','M16 5 25 9v6q0 7-9 12-9-5-9-12V9z M12 16l3 3 6-7'],
+ calendar:['#3165c7','M7 9h18v16H7z M7 14h18 M12 6v5 M20 6v5 M12 18h2 M18 18h2 M12 21h2'],
+ google:['#4285f4','M23 10a9 9 0 1 0 2 6h-9 M25 16a9 9 0 0 1-3 7l-4-3'],
+ 'google-gmail':['#cc433b','M6 24V9l10 8L26 9v15 M6 13l10 8 10-8'],
+ 'google-drive':['#168464','M12 7h8l8 14-4 5H8l-4-5z M12 7l8 14h8 M8 26l8-13 M11 21h10'],
+ 'google-docs':['#3e76df','M9 6h10l5 5v15H9z M19 6v6h5 M13 16h7 M13 20h6'],
+ 'google-slides':['#d58d12','M9 6h10l5 5v15H9z M19 6v6h5 M12 15h9v6h-9z'],
+ 'google-sheets':['#14845d','M9 6h10l5 5v15H9z M19 6v6h5 M12 15h9v7h-9z M16 15v7 M12 18h9'],
+ archify:['#5656b9','M13 6h6v6h-6z M6 20h6v6H6z M20 20h6v6h-6z M16 12v4 M9 20v-4h14v4']
+};
+symbols['google-calendar']=symbols.calendar;
+function icon(key,name){
+ const mark=node('span',null,'badgeIcon');mark.setAttribute('aria-hidden','true');
+ if(icons[key]){const img=node('img');img.src=icons[key];img.alt='';mark.append(img)}
+ else if(symbols[key]){
+  const [color,path]=symbols[key];
+  mark.innerHTML='<svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="'+color+'"/><path d="'+path+'" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ }
+ else if(logos.has(key))mark.append(logos.get(key).cloneNode(true));
+ else mark.textContent=name.charAt(0);
+ return mark;
+}
+const icons={},logos=new Map(),root=$('factoryArea');
+function section(id,title,description){
+ const s=node('section',null,'block'),h=node('div',null,'sectionTitle');
+ s.id=id;h.append(node('h2',title),node('small',description));s.append(h);root.append(s);return s;
+}
+function command(text,caption='Скопировать'){
+ const row=node('div',null,'command'),copy=button(caption);
+ copy.dataset.copy='';row.append(node('code',text),copy);return row;
+}
+async function start(){
+ const [response,access,me,images]=await Promise.all(['/services.json','/operator','/whoami','/icons.json'].map(url=>fetch(url,{cache:'no-store'})));
+ if(!response.ok||!me.ok||!images.ok)throw Error();
+ const login=(await me.text()).trim(),operator=access.ok&&(await access.text()).trim()==='yes';
+ $('login').textContent=login;
+ Object.assign(icons,await images.json());
+ const aliases={draw:'excaliself',hub:'mcphub',apprise:'notify'};
+ const services=(await response.json()).filter(row=>!row[6]||operator).map(([group,title,note,host,port,path])=>({group,title,note,host,key:aliases[host]||host,url:'http://'+host+'.gad.localhost:'+port+path}));
+ const byHost=Object.fromEntries(services.map(t=>[t.host,t]));
+ const coder=new URL(byHost.coder.url).origin;
+ const topics=await (await fetch('/lessons.json')).json();
+ const training=section('training','Инструкции','Видео и пошаговые руководства');
+ const fold=node('details',null,'panel'),summary=node('summary'),pane=node('div',null,'lessons'),menu=node('div',null,'lessonMenu'),view=node('div',null,'lessonView');
+ summary.append(training.firstChild);pane.append(menu,view);fold.append(summary,pane);training.append(fold);
+ const downloads={code:'https://code.visualstudio.com/download',cursor:'https://cursor.com/download',orca:'https://orca.dev/download#desktop'};
+ for(const [title,lessons] of topics){
+  const group=node('div',null,'lessonGroup');group.append(node('h3',title));menu.append(group);
+  for(const [id,name,steps] of lessons){
+   const b=button(name,'choice');group.append(b);
+   if(id==='code'||id==='cursor')steps.push(
+    ['Установить редактор','Установите '+name+' и Coder CLI на компьютер. Откройте расширения редактора и установите Remote SSH.'],
+    ['Войти','В локальном терминале выполните команду, подтвердите вход через Authentik и вернитесь в терминал.','coder login {coder}'],
+    ['Получить список машин','Убедитесь, что рядом с вашим логином видны доступные окружения.','coder list'],
+    ['Настроить SSH','Выполните команду и подтвердите добавление адресов Coder в настройки SSH.','coder config-ssh'],
+    ['Подключиться','В '+name+' откройте палитру команд, выберите Remote-SSH: Connect to Host и нужный хост Coder. В новом окне откройте папку /workspace.'],
+    ['Выбрать модель','В терминале удалённого окна запустите codex или opencode. Выберите /model для Codex или /models для OpenCode.'],
+    ['Первый запрос','Проверьте, что агент видит удалённую папку и ожидаемый режим.','Где мы сейчас работаем? Покажи путь и доступные команды.']);
+   b.dataset.search=[name,title,...steps.flat()].join(' ');
+   b.onclick=()=>{
+    for(const choice of menu.querySelectorAll('button'))choice.setAttribute('aria-pressed',String(choice===b));
+    view.querySelector('video')?.pause();
+    const guide=node('div',null,'textGuide'),controls=node('div',null,'controlRow');
+    guide.append(node('h3',name),controls);view.replaceChildren(guide);
+    const chapters={
+     happier:[[0,'Клиенты'],[4,'Адрес Relay'],[12,'Вход в Happier']],
+     orca:[[0,'Клиенты'],[4,'Команды SSH'],[12,'Вход в Coder'],[18,'Рабочие места']],
+     code:[[0,'Клиенты'],[4,'Настройка SSH'],[12,'Вход в Coder'],[18,'Рабочие места']],
+     cursor:[[0,'Клиенты'],[4,'Настройка SSH'],[12,'Вход в Coder'],[18,'Рабочие места']],
+     cowork:[[0,'Подключение'],[10,'Личное пространство'],[17,'Терминал'],[26,'Проверка агентов']],
+     development:[[0,'Подключение'],[10,'Окружение проекта'],[19,'Вход в Kaneo'],[27,'Доска Fieldnotes']]
+    };
+    if(chapters[id]){
+     const video=node('video'),timeline=node('div',null,'chapters');
+     video.controls=true;video.preload='metadata';video.playsInline=true;video.setAttribute('aria-label',name);
+     video.src="/videos/"+id+(video.canPlayType("video/webm; codecs=vp8")?".webm":".mp4");
+     for(const [time,label] of chapters[id]){
+      const jump=button('0:'+String(time).padStart(2,'0')+' '+label);
+      jump.onclick=()=>{video.currentTime=time;video.play().catch(()=>{})};timeline.append(jump);
+     }
+     view.prepend(video,timeline);
+    }
+    if(downloads[id])controls.append(linkTo('Скачать '+name,downloads[id]),linkTo('Coder CLI','https://coder.com/docs/install/cli'));
+    for(const host of (id==='development'?['coder','kaneo','gitlab']:id==='cowork'?['coder','happier']:[byHost[id]?id:'coder'])){
+     controls.append(linkTo('Открыть '+byHost[host].title,byHost[host].url));
+    }
+    if(id==='happier')guide.append(command(new URL(byHost.happier.url).origin));
+    for(const [title,description,sample] of steps){
+     const row=node('div');row.append(node('strong',title),node('p',description));
+     if(sample)row.append(command(sample.replace('{coder}',coder)));
+     guide.append(row);
+    }
+   };
+  }
+ }
+ fold.ontoggle=()=>{if(!fold.open)view.querySelector('video')?.pause();else if(!view.children.length)menu.querySelector('button').click()};
+ const glyphs={
+  open:'M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5',
+  copy:'M9 9h11v12H9zM15 6V3H4v12h2',
+  download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+  ok:'m4 12 5 5L20 6',error:'M6 6l12 12M18 6 6 18'
+ };
+ function paint(element,symbol){
+  element.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+glyphs[symbol]+'"/></svg>';
+ }
+ function action(label,url,symbol='open'){
+  const a=url?linkTo('',url):button('');a.className='compact';a.title=label;a.setAttribute('aria-label',label);paint(a,symbol);return a;
+ }
+ const status=new Map();
+ function indicator(host){
+  const light=node('span',null,'indicator');light.setAttribute('role','status');
+  if(!status.has(host))status.set(host,[]);status.get(host).push(light);return light;
+ }
+ async function check(host){
+  const set=(state,title)=>status.get(host).forEach(l=>{l.dataset.state=state;l.title=title;l.setAttribute('aria-label',title)});
+  set('checking','Проверка соединения');
+  try{
+   const r=await fetch('/check/'+host,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});
+   if(r.status!==204)throw Error();
+   set('available','Сервис отвечает');
+  }catch{set('error','Сервис не отвечает или требуется повторный вход')}
+ }
+ function field(label,value,secret=false){
+  const input=node('code'),line=node('div',null,'field'),copy=action('Скопировать '+label,null,'copy');
+  input.setAttribute("aria-label",label);input.textContent=value;
+  if(secret){copy.dataset.key='cliproxy'}
+  copy.dataset.copy='';line.append(input,copy);return line;
+ }
+ const clients=section('clients','Клиенты','Подключение к рабочему месту'),row=node('div',null,'clientList');clients.append(row);
+ for(const [key,name,type] of [['happier','Happier','Чат'],['orca','Orca','Терминал'],['code','VS Code','Редактор'],['cursor','Cursor','Редактор']]){
+  const item=node('article',null,'clientBox panel'),line=node('div',null,'clientTop'),label=node('span',name),chat=key==='happier';
+  label.append(node('small',type));line.append(icon(key,name),label);
+  if(!chat)line.append(action('Скачать '+name,downloads[key],'download'));
+  line.append(action(chat?'Открыть Happier':'Открыть Coder',chat?byHost.happier.url:byHost.coder.url));
+  item.append(line);
+  if(chat)item.append(node('small','Happier Relay'),field('адрес Happier Relay',new URL(byHost.happier.url).origin));
+  else if(key==='orca')item.append(node('small','Подключение по SSH'),field('команду SSH','coder ssh cowork'));
+  else item.append(node('small','Настройка SSH'),field('команду настройки SSH','coder config-ssh'));
+  row.append(item);
+ }
+ const accounts=section('accounts','Учётные записи','Индикатор показывает доступность сервиса');
+ const group=node('div',null,'accountGroup panel'),head=node('div',null,'groupHead');
+ head.append(icon('authentik','Authentik'),node('h3','Authentik'),node('span','SSO','authTag'),indicator('authentik'),node('span',login),action('Открыть профиль',byHost.authentik.url));
+ group.append(head);accounts.append(group);
+ const grid=node('div',null,'accessGrid');group.append(grid);
+ for(const host of ['gitlab','kaneo','wiki','seafile','hub','termix','draw','apprise']){
+  const t=byHost[host];if(!t)continue;
+  const item=node('div',null,'accessCell'),text=node('span',null,'serviceLabel');
+  text.append(node('strong',t.title),node('small',t.note,'state description'));
+  item.append(icon(t.key,t.title),text,indicator(host),action('Открыть '+t.title,t.url));grid.append(item);
+ }
+ const connections=node('div',null,'accessGrid panel connectionGrid');accounts.append(connections);
+ for(const [host,label,second,value] of [
+  ['happier','Happier Relay','Логин SSO',login],
+  ['coder','Coder CLI','Команда входа','coder login '+coder],
+  ['cliproxy','CLIProxyAPI','Ключ управления','••••••••••••']
+ ]){
+  const t=byHost[host];if(!t)continue;
+  const item=node('div',null,'accessCell'),title=node('div',null,'clientTop');
+  title.append(icon(t.key,label),node('strong',label),indicator(host),action('Открыть '+label,t.url));
+  item.append(title,node('small','Адрес сервера'),field('адрес '+label,new URL(t.url).origin),node('small',second),field(second,value,host==='cliproxy'));connections.append(item);
+ }
+ status.forEach((_,host)=>check(host));
+ setInterval(()=>{if(!document.hidden)status.forEach((_,host)=>check(host))},60000);
+ for(const [id,title,note,list] of [
+ ['coworkTools','Доступные инструменты','Cowork',['gitlab','kaneo','wiki','seafile']],
+ ['developmentTools','Доступные инструменты','Разработка',['gitlab','kaneo','wiki','seafile','draw','apprise']]
+ ]){
+  const block=section(id,title,note),grid=node('div',null,'catalogGrid panel');block.append(grid);
+  for(const host of list){const t=byHost[host];if(!t)continue;
+   const cell=node('div',null,'toolEntry'),title=node('span',t.title);
+   title.append(node('small',id==='coworkTools'?'Чтение материалов':t.note));cell.append(icon(t.key,t.title),title);grid.append(cell)}
+ }
+ for(const group of new Set(services.map(t=>t.group))){
+  const s=section('nav-'+root.children.length,group,'Workspace'),grid=node('div',null,'catalogGrid panel');s.append(grid);
+  for(const t of services.filter(t=>t.group===group)){
+   const a=linkTo('',t.url),label=node('span',t.title);a.className='navEntry';
+   label.append(node('small',t.note));a.append(icon(t.key,t.title),label);grid.append(a);
+  }
+ }
+ const search=$('serviceSearch');
+ search.oninput=()=>{
+  const words=search.value.toLowerCase().trim().split(/\s+/);
+  for(const section of root.children){
+   const rows=section.querySelectorAll('.clientBox,.accountGroup,.toolEntry,.navEntry,details');
+   let count=0;
+   for(const r of rows){
+    const text=((r.innerText||r.textContent)+" "+(r.querySelector(".lessonMenu")?.textContent||"")+' '+section.firstChild.textContent).toLowerCase();
+    r.hidden=!words.every(w=>text.includes(w));if(!r.hidden)count++;
+    if(r.hidden&&r.getAttribute('aria-expanded')==='true')r.click();
+   }
+   section.hidden=!count;
+  }
+  $('directory-empty').hidden=!!root.querySelector('section:not([hidden])');
+ };
+}
+const statusLine=document.querySelector('[role=status]');
 document.addEventListener('click',async e=>{
- const button=e.target.closest('button');if(!button)return;
- const label=button.textContent;button.disabled=true;
+ const button=e.target.closest('button[data-copy]');if(!button)return;
+ const label=button.innerHTML;button.disabled=true;button.dataset.result="";
  try{
   let text;
   if(button.dataset.key){
    const r=await fetch('/access/cliproxy',{cache:'no-store',redirect:'error',headers:{'X-GAD-Access':'owner'}});
    if(!r.ok)throw Error();text=(await r.text()).trim();if(!/^[a-f0-9]{64}$/.test(text))throw Error();
-  }else text=button.previousElementSibling.textContent;
-  await navigator.clipboard.writeText(text);button.textContent='Скопировано';
- }catch{button.textContent='Проверьте вход и доступ к буферу обмена'}
- setTimeout(()=>{button.textContent=label;button.disabled=false},2500);
+  }else text=button.previousElementSibling.value??button.previousElementSibling.textContent;
+  await navigator.clipboard.writeText(text);button.textContent="✓";
+ }catch{button.textContent="×"}
+ setTimeout(()=>{button.innerHTML=label;delete button.dataset.result;button.disabled=false},2500);
 });
 start().catch(()=>{statusLine.textContent='Обновите страницу для повторного входа.'});
 </script></html>

@@ -30,8 +30,8 @@ case ${1:-} in
     HAPPIER_USERS=$(jq -c '[.[]|select(.active)|.login]' configuration/users.json)
     compose=(docker compose --env-file .site/local.env -f docker-compose.yaml)
     case "$1" in
-      --stop) "${compose[@]}" stop; if [[ -d .site/notify/agents/auth ]]; then docker compose --project-directory . -p "$COMPOSE_PROJECT_NAME-notify" -f services/communication/apprise/delivery.yaml stop; fi ;;
-      --status) "${compose[@]}" ps ;;
+      --stop) docker ps -q --filter "label=gad.project=$COMPOSE_PROJECT_NAME" | xargs -r docker stop; "${compose[@]}" stop; if [[ -d .site/notify/agents/auth ]]; then docker compose --project-directory . -p "$COMPOSE_PROJECT_NAME-notify" -f services/communication/apprise/delivery.yaml stop; fi ;;
+      --status) "${compose[@]}" ps; docker ps -a --filter "label=gad.project=$COMPOSE_PROJECT_NAME" --format "table {{.Names}}\t{{.Status}}" ;;
       --check) "${compose[@]}" config -q ;;
     esac ;;
   *) echo 'Usage: ./install.sh [--check|--status|--stop]' >&2;exit 2 ;;

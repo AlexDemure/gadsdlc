@@ -141,6 +141,22 @@ networks:
 configs:
   gateway:
     content: |
+      (probe) {
+        reverse_proxy /check/{args[0]} {args[1]} {
+          method GET
+          rewrite {args[2]}
+          header_up -Cookie
+          header_up -Authorization
+          header_up -X-Authentik-Username
+          @available status 2xx 3xx
+          handle_response @available {
+            respond 204
+          }
+          handle_response {
+            respond 503
+          }
+        }
+      }
       (sso) {
         handle /outpost.goauthentik.io/* {
           reverse_proxy authentik-server:9000
@@ -209,6 +225,36 @@ configs:
         }
         route {
           import sso
+          respond /whoami "{http.request.header.X-Authentik-Username}" 200
+          import probe authentik authentik-server:9000 /-/health/ready/
+          import probe gitlab gitlab:80 /users/sign_in
+          import probe coder coder:7080 /healthz
+          import probe happier 127.0.0.1:3005 /health
+          import probe kaneo kaneo-api:5173 /
+          import probe wiki wiki:3000 /
+          import probe seafile seafile:80 /
+          import probe hub hub:3000 /
+          import probe termix termix:8080 /
+          import probe draw excaliself:3000 /
+          @restricted {
+            path /check/cliproxy /check/apprise
+            not header X-Authentik-Username {$$GAD_OPERATOR}
+          }
+          respond @restricted 403
+          import probe cliproxy cliproxy:8317 /management.html
+          reverse_proxy /check/apprise apprise:8000 {
+            method GET
+            rewrite /cfg
+            header_up -Cookie
+            header_up Authorization "Basic {$$APPRISE_AUTH}"
+            @available status 2xx 3xx
+            handle_response @available {
+              respond 204
+            }
+            handle_response {
+              respond 503
+            }
+          }
           @key {
             path /access/cliproxy
             method GET

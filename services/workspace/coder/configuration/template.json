@@ -1,0 +1,25 @@
+{
+  "terraform": {
+    "required_providers": {
+      "coder": {
+        "source": "coder/coder",
+        "version": "2.20.0"
+      }
+    }
+  },
+  "resource": {
+    "terraform_data": {
+      "environment": {
+        "input": "${coder_agent.workspace.id}"
+      }
+    },
+    "coder_agent": {
+      "workspace": {
+        "arch": "amd64",
+        "os": "linux",
+        "dir": "/workspace",
+        "auth": "token"
+      }
+    }
+  }
+}

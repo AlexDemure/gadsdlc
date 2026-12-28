@@ -1,0 +1,15 @@
+{
+  "workspace": "Small Team",
+  "slug": "small-team",
+  "project": "Fieldnotes",
+  "code": "FN",
+  "owner": "manager",
+  "columns": [
+    ["Истории", "stories", "#6366f1"],
+    ["Очередь", "to-do", "#64748b"],
+    ["В работе", "in-progress", "#0ea5e9"],
+    ["На проверке", "review", "#f59e0b"],
+    ["Релиз", "release", "#a855f7"],
+    ["Готово", "done", "#22c55e"]
+  ]
+}

@@ -56,9 +56,9 @@ shopt -s globstar
 export HAPPIER_USERS
 HAPPIER_USERS=$(jq -cs --slurpfile people configuration/users.json 'add|unique|map(select(. as $id |any($people[0][];.active and .login==$id)))|select(length>0)' factories/**/configuration/access.json)
 ./installation/local/tools.sh
+./services/ai/cliproxyapi/models.sh
 ./webserver/render.sh
 ./services/communication/apprise/scripts/delivery.sh
-./services/workspace/coder/scripts/profiles.sh
 export GAD_GATEWAY_VERSION
 GAD_GATEWAY_VERSION=$(sha256sum installation/local/override.yaml | cut -d" " -f1)
 compose=(docker compose --env-file .site/local.env -f docker-compose.yaml)
@@ -67,6 +67,9 @@ compose=(docker compose --env-file .site/local.env -f docker-compose.yaml)
 ./integrations/documentation/local.sh
 ./webserver/render.sh
 ./services/identity/authentik/scripts/local.sh
+"${compose[@]}" up -d kaneo-api
+./services/development/kaneo/install.sh
+./services/workspace/coder/scripts/profiles.sh
 "${compose[@]}" up -d --wait database
 "${compose[@]}" create --no-recreate coder
 ./services/workspace/coder/scripts/local.sh

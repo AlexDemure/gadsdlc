@@ -57,7 +57,11 @@ else
   [[ $(docker inspect -f '{{.State.Running}}' "$name") == true ]] || docker start "$name" >/dev/null
 fi
 url=http://127.0.0.1:18960/api/v1
-docker exec "$name" curl --retry 20 --retry-connrefused --retry-delay 1 -fs "$url/health" | jq -e '.status=="ready"' >/dev/null
+for attempt in {1..30};do
+  if docker exec "$name" curl --max-time 3 -fs "$url/health" | jq -e '.status=="ready"' >/dev/null;then break;fi
+  if [[ $attempt == 30 ]];then echo "Memmy unavailable for $agent" >&2;exit 1;fi
+  sleep 1
+done
 if [[ ! -s $home/.config/opencode/plugins/memmy-memory.js || ! -s $home/.codex/hooks.json ]];then
   for source in codex opencode;do
     docker exec "$name" curl --max-time 90 -fsS -H 'x-memmy-viewer: 1' -H 'Content-Type: application/json' -d '{}' "$url/agent-sources/$source/plugin" >/dev/null

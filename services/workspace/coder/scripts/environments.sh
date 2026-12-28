@@ -81,6 +81,7 @@ for profile in .site/profiles/*/*; do
     [[ $(docker inspect "$name" -f '{{index .Config.Labels "gad.project"}}') == "$project" ]]
     if [[ $(docker inspect "$name" -f '{{index .Config.Labels "gad.revision"}}') == "$stamp" ]];then
       docker start "$name" >/dev/null
+      services/ai/memmy/install.sh "$name" "$login"
       continue
     fi
     docker stop "$name" >/dev/null
@@ -98,6 +99,7 @@ for profile in .site/profiles/*/*; do
     docker exec -u node "$name" sh -ec 'git config --global --get-all include.path 2>/dev/null | grep -Fxq /workspace/gitlab/.gitconfig || git config --global --add include.path /workspace/gitlab/.gitconfig'
   fi
   docker exec -u node "$name" mkdir -p /workspace/personal/files /workspace/personal/documents
+  services/ai/memmy/install.sh "$name" "$login"
 done
 while read -r name;do
   if [[ -n $name && ! -v enabled[$name] ]];then docker stop "$name" >/dev/null;fi

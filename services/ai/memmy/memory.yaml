@@ -1,0 +1,18 @@
+memmyMemory:
+  version: 1
+  storage:
+    mode: local
+    backend: sqlite
+    sqlitePath: /home/node/.memmy/memory.sqlite
+    endpoint: http://127.0.0.1:18960
+  summary:
+    provider: local_only
+  evolution:
+    provider: local_only
+  embedding:
+    mode: local
+    provider: local
+  agentAccess:
+    autoScanKnownAgents: false
+    watchFileChanges: false
+    autoInjectSkill: false

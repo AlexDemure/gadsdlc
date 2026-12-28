@@ -51,3 +51,6 @@ for file in "$src"/skills/*/SKILL.md;do
   fi
 done
 ./services/workspace/coder/scripts/harnesses.sh "$dest"
+if [[ $src == */development && -n ${3:-} ]];then
+  services/tools/rtk/install.sh "$3" "$dest"
+fi

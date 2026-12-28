@@ -12,7 +12,7 @@ for file in factories/**/configuration/access.json; do
   while read -r user; do
     [[ $user =~ ^[a-z][a-z0-9_]{0,30}$ ]]
     dest=$next/$user/$mode
-    ./services/workspace/coder/scripts/profile.sh "${file%/configuration/access.json}" "$dest"
+    ./services/workspace/coder/scripts/profile.sh "${file%/configuration/access.json}" "$dest" "$user"
     ln -s instructions.md "$dest/AGENTS.md"
   done < <(jq -r --slurpfile users configuration/users.json '.[] as $login|$users[0][]|select(.active and .login==$login)|.login' "$file")
 done

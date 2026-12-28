@@ -1,0 +1,16 @@
+services:
+  termix:
+    image: ghcr.io/termix-ssh/termix@sha256:f0e3c5fd66d1beac9465bf4d615c787680439133de43cb261f0a0d94c7b24518
+    restart: "no"
+    ports:
+      - "127.0.0.1:59090:8080"
+    volumes:
+      - termix-data:/app/data
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, KILL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    environment:
+      PORT: "8080"
+volumes:
+  termix-data:

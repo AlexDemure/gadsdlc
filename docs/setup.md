@@ -4,17 +4,17 @@
 
 ## Первый вход
 
-Портал слушает 127.0.0.1:59089. Authentik использует 59000, остальные интерфейсы — 59080–59086. Браузер должен направлять *.gad.localhost на 127.0.0.1. При проблемах с DNS добавьте в /etc/hosts строку
+Портал слушает 127.0.0.1:59089. Authentik использует 59000, остальные интерфейсы - 59080–59091. Браузер должен направлять *.gad.localhost на 127.0.0.1. При проблемах с DNS добавьте в /etc/hosts строку
 
 ```text
-127.0.0.1 authentik.gad.localhost gitlab.gad.localhost coder.gad.localhost happier.gad.localhost wiki.gad.localhost seafile.gad.localhost kaneo.gad.localhost hub.gad.localhost
+127.0.0.1 authentik.gad.localhost gitlab.gad.localhost coder.gad.localhost happier.gad.localhost wiki.gad.localhost seafile.gad.localhost kaneo.gad.localhost hub.gad.localhost workspace.gad.localhost termix.gad.localhost draw.gad.localhost cliproxy.gad.localhost apprise.gad.localhost
 ```
 
 Дождитесь конца установки. При ошибке посмотрите `./install.sh --status` и журнал нужного контейнера, например `docker logs --tail 50 gadsdlc-gitlab-1`. Исправьте причину и повторите установку. Не публикуйте необработанные логи. Проверка `--check` читает уже созданный .site/local.env.
 
 ## Управление командой
 
-1. Добавьте запись в configuration/users.json. Задайте уникальные логин и адрес. Демо использует зарезервированный домен example.invalid.
+1. Добавьте запись в configuration/users.json. Задайте уникальные логин и адрес. Установка использует зарезервированный домен example.invalid.
 2. Добавьте логин в configuration/access.json нужной фабрики. Список активных сотрудников создаёт общую группу. Фабрики создают отдельные группы и наборы инструкций. Права GitLab назначаются независимо от фабрик. В демонстрации каждый активный сотрудник получает Developer (30) в small-team. Для приёмки защищённой ветки назначьте уполномоченного Maintainer на своём сервере.
 3. Для нового проекта добавьте группу в services/development/gitlab/configuration/access.json и путь вида group/project в configuration/projects.json. Удаление строки проекта не стирает данные GitLab.
 4. Запустите `./install.sh`. Для увольнения сохраните запись сотрудника с `"active": false`, примените конфигурацию и отзовите действующие сессии, ключи MCP и токены сервисов. Простое исчезновение строки не блокирует ранее созданную учётную запись. Восстановление заблокированной учётной записи требует отдельной проверки.
@@ -29,14 +29,12 @@
 
 ## Дополнительные компоненты
 
-- ExcaliSelf поставляется как отдельный [Compose](../services/tools/excaliself/compose.yaml). Укажите DRAW_POSTGRES_PASSWORD, DRAW_BETTER_AUTH_SECRET и собственные параметры OIDC.
 - [Материалы](../integrations/assets/route.yaml) публикуются из отдельного репозитория assets с веткой main. Понадобятся идентификатор проекта, доступ на чтение GitLab и токен целевой библиотеки Seafile. Маршрут сверяет байты файла после загрузки. Удаления требуют отдельной сверки.
-- [Релизы](../integrations/releases/route.yaml) читаются раз в минуту. Задайте RELEASE_SOURCE (URL API списка релизов проекта), RELEASE_PROJECT, RELEASE_SINCE (Unix time), APPRISE_ENDPOINT и APPRISE_TAG. GITLAB_READER храните в отдельном закрытом файле. Перед запуском подключите сеть адресата и постоянный каталог /state с правом записи. Попытка фиксируется до отправки. При ошибке сначала проверьте фактическую доставку. Повтор с тем же тегом автоматически подавляется.
 - Для внешних маршрутов используйте соответствующий compose.yaml с корнем репозитория в качестве project directory, контрольной суммой route.yaml в ROUTE_SHA и собственными файлами окружения вне Git. Эти маршруты рассчитаны на отдельную инфраструктуру. В локальной сети демо внешняя рассылка отключена.
 
 ## Перед работой с реальными данными
 
-Демо использует HTTP на loopback и доверяет закрытой группе Authentik без подтверждения адреса в Coder. Не публикуйте эти порты в интернет. Для сети команды подготовьте TLS, адреса и callback URL, откажитесь от локальных послаблений OIDC и проверьте права каждого сервиса. В MCPHub используется отдельное административное подключение.
+Установка использует HTTP на loopback и доверяет закрытой группе Authentik без подтверждения адреса в Coder. Не публикуйте эти порты в интернет. Для сети команды подготовьте TLS, адреса и callback URL, откажитесь от локальных послаблений OIDC и проверьте права каждого сервиса. В MCPHub используется отдельное административное подключение.
 
 Для Cowork исключите доступ к Git, Docker, записи на доски и сетевым операциям изменения проекта. Выдавайте опубликованные материалы только для чтения. [Фрагмент AppArmor](../infrastructure/security/cowork.apparmor) требует отдельного профиля и сетевой политики. Для Development ограничьте рабочий каталог, MCP и CI конкретным проектом. Привилегированное администрирование держите вне обоих режимов.
 
@@ -44,7 +42,7 @@
 
 ## Схемы
 
-Исходники находятся в [architecture](architecture/), готовые PNG — в корне репозитория. Для интерактивного просмотра используйте Archify 3.4.0 с установленным Node.js. Задайте ARCHIFY как абсолютный путь к bin/archify.mjs.
+Исходники находятся в [architecture](architecture/), готовые PNG - в корне репозитория. Для интерактивного просмотра используйте Archify 3.4.0 с установленным Node.js. Задайте ARCHIFY как абсолютный путь к bin/archify.mjs.
 
 ```bash
 node "$ARCHIFY" render architecture docs/architecture/team.json /tmp/team.html
@@ -61,7 +59,7 @@ node "$ARCHIFY" render sequence docs/architecture/delivery.json /tmp/delivery.ht
 | Назначить режим | [Cowork](../factories/cowork/configuration/access.json) или [Development](../factories/small/team/development/configuration/access.json) |
 | Настроить карточки портала | [webserver/configuration/links.json](../webserver/configuration/links.json) |
 | Изменить конкретный сервис | [services/](../services/) |
-| Настроить доставку материалов и релизов | [integrations/](../integrations/) |
+| Настроить доставку материалов | [integrations/](../integrations/) |
 | Отредактировать схемы | [Исходники для Archify](architecture/) |
 
-Для применения настроек повторите `./install.sh`. Проверка собранной конфигурации — `./install.sh --check`. Остановка с сохранением данных — `./install.sh --stop`.
+Для применения настроек повторите `./install.sh`. Проверка собранной конфигурации - `./install.sh --check`. Остановка с сохранением данных - `./install.sh --stop`.

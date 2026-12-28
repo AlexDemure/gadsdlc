@@ -10,5 +10,8 @@ include:
       - services/development/kaneo/compose.yaml
       - services/storage/seafile/compose.yaml
       - services/ai/mcphub/compose.yaml
+      - services/ai/cliproxyapi/compose.yaml
+      - services/administration/termix/compose.yaml
+      - services/tools/excaliself/compose.yaml
       - services/communication/apprise/compose.yaml
       - installation/local/override.yaml

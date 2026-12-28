@@ -1,0 +1,6 @@
+[
+  {"login":"manager","tags":["Постановка","Аналитика","Приёмка","Релиз"],"telegram":null},
+  {"login":"designer","tags":["Дизайн","Прототип"],"telegram":null},
+  {"login":"developer","tags":["Проектирование","Сервер","Веб","Инфраструктура","Документация"],"telegram":null},
+  {"login":"tester","tags":["Тестирование","E2E","Ревью"],"telegram":null}
+]

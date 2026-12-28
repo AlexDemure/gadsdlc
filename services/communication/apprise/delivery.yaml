@@ -1,0 +1,30 @@
+services:
+  agent-delivery:
+    env_file: [./.site/proxy.env]
+    image: caronc/apprise@sha256:f45f635d939ec647b5f99a410020ee8fc17eea122290137072d3b5825af0703f
+    restart: unless-stopped
+    environment:
+      NO_PROXY: localhost,127.0.0.1
+      APPRISE_STATEFUL_MODE: simple
+      APPRISE_STATELESS_MODE: "no"
+      APPRISE_CONFIG_LOCK: "yes"
+      APPRISE_ALLOW_ATTACHMENTS: "no"
+      APPRISE_WORKER_COUNT: "1"
+      APPRISE_DEFAULT_FORMAT: text
+      APPRISE_ATTACH_REJECT_URL: "internal 127.0.* localhost*"
+      STRICT_MODE: "yes"
+      TZ: Europe/Moscow
+    volumes:
+      - ./services/communication/apprise/configuration/delivery.conf:/etc/nginx/server-override.conf:ro
+      - ./services/communication/apprise/configuration/agent.conf:/etc/nginx/location-override.conf:ro
+      - ./.site/notify/agents/auth:/etc/nginx/delivery:ro
+      - ./.site/notify/agents/config:/config
+      - ./services/communication/apprise/configuration/card.json:/config/card.json:ro
+    networks: [delivery]
+    healthcheck:
+      test: ["CMD-SHELL", "test $$(curl -so /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/notify/check) = 401"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+networks:
+  delivery: {}

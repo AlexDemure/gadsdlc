@@ -5,6 +5,13 @@
     "kaneo",
     "seafile",
     "wiki",
-    "happier"
-  ]
+    "happier",
+    "hub",
+    "draw",
+    "termix",
+    "workspace",
+    "apprise",
+    "cliproxy"
+  ],
+  "operator": "manager"
 }

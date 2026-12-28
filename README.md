@@ -1,170 +1,138 @@
-![GAD SDLC — AI Software Factory. Self-hosted · Open-source · No-code workflows](welcome.png)
+![GAD SDLC, self-hosted open-source AI software factory](welcome.png)
 
-<p align="center"><a href="#быстрый-старт"><strong>Быстрый старт</strong></a>　·　<a href="#первый-вход">Первый вход</a>　·　<a href="#сервисы">Сервисы</a>　·　<a href="#настройка">Настройка</a>　·　<a href="#управление">Управление</a></p>
+# GAD SDLC
 
-![Команда и режимы работы. Менеджер, разработчик, тестировщик и дизайнер подключаются к общей ИИ-фабрике через SSO](people.png)
+Самостоятельно размещаемая ИИ-фабрика для небольшой команды. В Cowork агент готовит личные материалы. В Development команда ведёт историю от постановки до выпуска. Процесс настраивается без программирования через Markdown и JSON.
 
-![Сессия на телефоне и компьютере. Подключение к работающему агенту и передача контекста между Codex и OpenCode](sessions.png)
+![Команда и режимы работы](people.png)
 
-![Инструменты и данные. Authentik, Coder и MCPHub связывают личную среду с GitLab, Kaneo, Wiki.js и Seafile](services.png)
+## Запуск
 
-![Разработка и выпуск релиза. В Kaneo фиксируют требования и план. В GitLab разработчик открывает MR, ревьюер оставляет заключение. Слияние требует явного решения человека. По принятым изменениям публикуют релиз](workflow.png)
-
-## Быстрый старт
-
-**Локальное демо** · 4 участника · 1 проект Fieldnotes · 2 режима работы
-
-| Среда | Что потребуется |
-| --- | --- |
-| Система | Linux x86-64, UID 1000 для MCPHub |
-| Контейнеры | Docker и Compose v2.24.4+ или v5 |
-| Терминал | Bash, Git, curl, jq, openssl, flock |
-
-### Запустить демо
+Linux, Docker с Compose v2 и поддержкой `include`, Bash, Git, curl, jq, OpenSSL, flock и sha256sum. Запускайте от обычного пользователя с доступом к Docker. Для загрузки образов и панели CLIProxyAPI нужен интернет.
 
 ```bash
-git clone https://github.com/AlexDemure/gadsdlc.git &&
-cd gadsdlc &&
-./install.sh --demo
+git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.sh
 ```
 
-Дождитесь строки `GAD SDLC` с адресом портала. Оставьте терминал открытым до первого входа.
+Сервисы работают на этом компьютере через HTTP. Порты `59000` и `59080–59091` должны быть свободны. Для доступа с других устройств потребуются домен, HTTPS и соответствующие адреса возврата OAuth.
 
-**[Открыть портал](http://localhost:59089/)  ·   [Перейти в GitLab](http://gitlab.gad.localhost:59080/)  ·   [Открыть Coder](http://coder.gad.localhost:59081/)**
+### Первый вход
 
-## Первый вход
-
-### Выбрать участника
-
-| Роль | Логин | Пароль |
+| Шаг | Где | Что сделать |
 | --- | --- | --- |
-| Менеджер | `manager` | Из строки `manager` в терминале |
-| Разработчик | `developer` | Из строки `developer` |
-| Тестировщик | `tester` | Из строки `tester` |
-| Дизайнер | `designer` | Из строки `designer` |
+| 1 | Терминал установки | Дождитесь таблицы логинов и паролей. Для первого входа выберите `manager` |
+| 2 | [Workspace](http://workspace.gad.localhost:59089/) | Введите логин и пароль в Authentik. Откроется панель приложений |
+| 3 | [GitLab](http://gitlab.gad.localhost:59080/users/sign_in) | Выберите Authentik и откройте проект `small-team/fieldnotes` |
+| 4 | [Kaneo](http://kaneo.gad.localhost:59085/) | Нажмите Continue with SSO. Создайте пространство команды и доску Fieldnotes. Запишите оба ID в привязку проекта |
+| 5 | [Coder](http://coder.gad.localhost:59081/workspaces) | Выберите OpenID Connect. Администратор подключает шаблон рабочей среды и нужный профиль агента |
+| 6 | [MCPHub](http://hub.gad.localhost:59086/) | Выберите Continue with OIDC. Подключите инструменты своей учётной записи |
 
-Пароли создаются на вашем ПК. Если закрыли терминал, повторите запуск из каталога проекта.
+| Участник | Логин | Файл начального пароля | Область работы |
+| --- | --- | --- | --- |
+| Менеджер | `manager` | `.site/passwords/manager` | Требования, приёмка и выпуск |
+| Разработчик | `developer` | `.site/passwords/developer` | Проектирование, сервер и интерфейс |
+| Тестировщик | `tester` | `.site/passwords/tester` | Проверки и ревью |
+| Дизайнер | `designer` | `.site/passwords/designer` | Макеты и прототипы |
 
-```bash
-./install.sh --demo
-```
+Пароли создаются на этом компьютере. После смены пароля файл хранит только начальное значение. Не публикуйте `.site` и `.volumes`.
 
-### Войти через Authentik
+### Приложения
 
-| Шаг | Что открыть | Что сделать |
-| :---: | --- | --- |
-| 1 | [GitLab](http://gitlab.gad.localhost:59080/users/sign_in) | Нажмите **authentik**. |
-| 2 | Форма Authentik | Введите `manager`, затем пароль из той же строки терминала. |
-| 3 | [Задание Fieldnotes](http://gitlab.gad.localhost:59080/small-team/fieldnotes/-/blob/main/docs/story.md) | Откройте описание фильтра заметок и критерии приёмки. |
-| 4 | [Coder](http://coder.gad.localhost:59081/) | В том же браузере выберите **OpenID Connect**. |
-
-Для одновременной работы под двумя логинами откройте второй профиль браузера.
-
-## Сервисы
-
-Ссылки открываются на компьютере, где запущено демо.
-
-| Работа | Приложение | Первое действие |
+| Открыть | Назначение | Первый вход |
 | --- | --- | --- |
-| Доступ | [Authentik](http://authentik.gad.localhost:59000/) | Проверить текущую учётную запись |
-| Проект | [GitLab](http://gitlab.gad.localhost:59080/small-team/fieldnotes) | Открыть репозиторий Fieldnotes |
-| Задачи | [Kaneo](http://kaneo.gad.localhost:59085/) | Войти через OAuth и создать доску |
-| Документация | [Wiki.js](http://wiki.gad.localhost:59083/) | Войти через Authentik и проверить права редактора |
-| Файлы | [Seafile](http://seafile.gad.localhost:59084/) | Выбрать корпоративный вход и создать библиотеку |
-| Рабочая среда | [Coder](http://coder.gad.localhost:59081/) | Подключить шаблон среды |
-| Сессии | [Happier](http://happier.gad.localhost:59082/) | Привязать CLI к своему серверу Happier |
-| Инструменты агентов | [MCPHub](http://hub.gad.localhost:59086/) | Подключить MCP-серверы и настроить права |
+| [Authentik](http://authentik.gad.localhost:59000/if/user/) | Профиль и приложения | Учётная запись команды |
+| [Happier](http://happier.gad.localhost:59082/) | Диалоги и устройства | Continue with Authentik. Для работы нужен подключённый агент |
+| [Wiki.js](http://workspace.gad.localhost:59089/) | Техническая документация | Карточка Wiki.js на панели открывает адрес SSO этой установки |
+| [Seafile](http://seafile.gad.localhost:59084/oauth/login/) | Файлы команды | Authentik |
+| [ExcaliSelf](http://draw.gad.localhost:59091/) | Доска для схем | Continue with Authentik |
+| [Termix](http://termix.gad.localhost:59090/plugin-api/sso/start) | SSH-подключения | Authentik, затем добавьте свой сервер |
+| [CLIProxyAPI](http://cliproxy.gad.localhost:59088/management.html) | Провайдеры моделей | Оператор копирует ключ на карточке CLIProxyAPI в Workspace и вставляет в Management Key |
+| [Apprise](http://apprise.gad.localhost:59087/cfg) | Настройка уведомлений | Доступ оператора через Authentik |
 
-## Настройка
+SSO подтверждает личность сотрудника. Подписки моделей, SSH-ключи, внешние аккаунты и токен бота подключает владелец. По умолчанию оператором назначен `manager`.
 
-### Команда и проект
+![Сервисы и данные проекта](services.png)
 
-| Задача | Файл |
+## Как устроены инструкции
+
+Общие настройки лежат в `configuration/`. У каждого режима свой каталог с правилами. Личный режим находится в `factories/cowork/`, проектный в `factories/small/team/development/`. В таблице ниже пути указаны относительно каталога режима.
+
+| Где менять | Для чего | Что указать |
+| --- | --- | --- |
+| `AGENTS.md` | Порядок работы | Как распознать запрос, с чего начать, когда остановиться и что передать следующему исполнителю |
+| `configuration/access.json` | Доступ к режиму | Логины активных участников. Один сотрудник может работать в обоих режимах |
+| `roles/*.md` | Обязанности роли | Какие материалы прочитать, что проверить и какой результат оставить. В Cowork действует `member.md` |
+| `skills/<имя>/SKILL.md` | Действия агента | Когда применять навык, какие данные собрать, как проверить результат. Например, `interview` применяется при старте сбора требований |
+| `configuration/team.json` | Назначение задач | В Development задайте `login`, метки Kaneo в `tags` и подтверждённый Telegram username без знака @ в `telegram` |
+| `configuration/connections/project.json` | Границы проекта | Путь GitLab, основная ветка, `kaneo.workspaceId`, `kaneo.projectId`, раздел Wiki и библиотека Seafile |
+| `configuration/connections/notifications.json` | Получатель событий | Имя маршрута, имя файла с токеном и ID группы |
+| `tools/*.md` | Правила работы с сервисом | Какие карточки, файлы и ссылки читать или менять. В `kaneo.md` описаны статусы, назначения и архив |
+| `standards/acceptance.md` | Приёмка | Что подтверждает готовность этапа и чьё решение требуется |
+| `templates/` | Формат результата | `wiki-page.md` задаёт структуру страницы, `wiki-example.md` показывает заполнение, `release.md` задаёт описание выпуска |
+
+**Пример изменения процесса.** Чтобы передать ревью разработчику, перенесите метку «Ревью» в его запись в `team.json`. Чтобы поменять содержание ревью, исправьте инструкцию роли. Чтобы изменить вид итогового сообщения, откройте `skills/notifications/SKILL.md`.
+
+### Команда и инфраструктура
+
+| Файл от корня репозитория | Что указать |
 | --- | --- |
-| Добавить сотрудника или задать `"active": false` | [Сотрудники](configuration/users.json) |
-| Зарегистрировать проект и выдать доступ | [Проекты](configuration/projects.json) · [Группы GitLab](services/development/gitlab/configuration/access.json) |
-| Назначить режимы работы | [Cowork](factories/cowork/configuration/access.json) · [Development](factories/small/team/development/configuration/access.json) |
-| Привязать доску, раздел Wiki.js и библиотеку Seafile | [Подключения проекта](factories/small/team/development/configuration/connections/project.json) |
-| Изменить карточки и адреса портала | [Каталог сервисов](webserver/configuration/links.json) |
-| Настроить уведомления | [Маршрут Bento](integrations/releases/route.yaml) |
+| `configuration/users.json` | Уникальные `login` и `email`, имя `name`, признак активности `active` |
+| `configuration/access.json` | Приложения Authentik в `local` и логин оператора в `operator` |
+| `configuration/projects.json` | Репозитории в формате `группа/проект` |
+| `services/development/gitlab/configuration/access.json` | Группы, уровень доступа и соответствия логинов GitLab |
+| `webserver/configuration/links.json` | Раздел, название, описание, поддомен, порт, путь и при необходимости признак `operator` |
+| `services/<раздел>/<сервис>/` | Настройки контейнера, подключения и начальной настройки сервиса |
+| `installation/local/override.yaml` | Локальная сеть, адреса возврата SSO и обратный прокси |
 
-Примените изменения и переподключите профили. При отключении сотрудника отзовите его активные сессии и токены.
+После правок запустите `./install.sh`. Установщик собирает профили в `.site/profiles/<login>/cowork` и `.site/profiles/<login>/development-small-team`. Изменения в собранных копиях будут перезаписаны.
 
-```bash
-./install.sh
-```
+В шаблоне Coder подключите выбранный профиль только для чтения в `/home/node/.agents`. Укажите агенту входной файл `/home/node/.agents/AGENTS.md`. Подключите рабочий каталог и доступные сотруднику MCP-серверы. Для Cowork ограничьте запись в командные ресурсы правами подключений. Инструкция сама по себе не блокирует запросы к API.
 
-### Фабрики и агенты
+![Работа с одного и нескольких устройств](sessions.png)
 
-| Что настроить | Где изменить |
+## Разработка и уведомления
+
+![Этапы истории, действия и артефакты](workflow.png)
+
+| Событие | Действие агента | Что остаётся в проекте |
+| --- | --- | --- |
+| Создание истории | Проверяет дубликаты, создаёт историю и одну задачу сбора требований | Ссылка на историю, тема Telegram и первичное описание |
+| Старт сбора требований | Читает материалы и код, задаёт до пяти вопросов, согласует план | ТЗ, критерии и задачи с исполнителями |
+| Работа над задачей | Сверяет исполнителя, запускает таймер, фиксирует результат и останавливает таймер | Карточки «В работе» и «Завершено», ссылки на документы, проверки или MR |
+| Ревью | Проверяет конкретный SHA. При замечаниях возвращает задачу в разработку | Заключение в MR. После исправлений цикл повторяется |
+| Приёмка | Ждёт отдельной команды человека и сверяет SHA перед слиянием | Решение о приёмке и принятый MR |
+| Выпуск | Собирает принятые результаты, согласует описание, публикует GitLab Release | Ссылки на историю, изменения и проверки |
+| Завершение | Суммирует время, закрывает тему и архивирует задачи, затем историю | Итоговая таблица с названиями задач, участниками и временем |
+
+### Telegram
+
+Агент этапа отправляет события через Apprise. Ручная смена колонки в Kaneo сама по себе не запускает рассылку. Пока `recipient` равен `null`, история ведётся без Telegram.
+
+| Шаг | Где | Что настроить |
+| --- | --- | --- |
+| 1 | Группа Telegram | Включите темы и дайте боту право управления темами и отправки сообщений |
+| 2 | `.site/notify/bot` | Сохраните только токен бота в закрытом файле с правами `600` |
+| 3 | `configuration/connections/notifications.json` в Development | Задайте `route` равным `fieldnotes`, `recipient` равным `bot` и `chatId` строкой с ID группы, начинающимся с `-100` |
+| 4 | `configuration/team.json` в Development | Заполните `telegram` для упоминаний. Если соответствие неизвестно, оставьте `null` |
+| 5 | Корень репозитория | Выполните `./install.sh`. Установщик подготовит маршрут и профиль MCP |
+| 6 | Шаблон Coder для Development | Подключите сеть `gadsdlc-notify_delivery` и два тома ниже только для чтения. Зарегистрируйте stdio MCP `apprise` с командой `/home/node/.agents/delivery/start.sh` |
+
+| Источник на сервере | Путь в контейнере агента |
 | --- | --- |
-| Правила работы | [Cowork](factories/cowork/AGENTS.md) · [Development](factories/small/team/development/AGENTS.md) |
-| Процесс разработки | [Роли](factories/small/team/development/roles) · [Навыки](factories/small/team/development/skills) · [Шаблоны](factories/small/team/development/templates) |
-| Оформление схем | [Инструкция](factories/small/team/development/skills/diagrams/SKILL.md) · [HTML с четырьмя макетами](factories/small/team/development/skills/diagrams/assets/diagram.html) |
-| Codex CLI | Авторизуйтесь в удалённой среде через командную или личную подписку |
-| OpenCode | Укажите адрес вместо `FACTORY_INFERENCE_URL` и идентификаторы моделей в [конфигурации](services/workspace/happier/configuration/opencode.json) |
+| `.site/notify/mcp/node_modules` | `/home/node/.agents/delivery/node_modules` |
+| `.site/notify/agents/fieldnotes.netrc` | `/run/secrets/notify.netrc` |
 
-### Удалённая работа
+Для каждого проекта используйте свой маршрут. В контейнере агента нужны Node.js и доступ к сети доставки. Токен бота остаётся на стороне сервиса.
 
-Установщик готовит восемь профилей агентов. Для работы с моделью создайте в Coder среду с постоянным хранилищем, установите Happier CLI и выбранный агент.
+### Временные файлы
 
-**Профиль сотрудника** · Подключите один каталог только для чтения в `/home/node/.agents`.
-
-```text
-.site/profiles/<логин>/cowork
-.site/profiles/<логин>/development-small-team
-```
-
-Используйте `instructions.md` из профиля в качестве `AGENTS.md` в `/home/node/.codex` и `/home/node/.config/opencode`.
-
-| Клиент | Подключение |
-| --- | --- |
-| Happier | Настройте свой relay с HTTPS. Выберите машину и рабочую папку. |
-| Orca | Добавьте хост Coder в **Settings → SSH**. |
-| VS Code и Cursor | Подключитесь через **Remote SSH** и откройте ту же папку. |
-
-**Продолжить разговор** · Выполните в терминале удалённой среды.
-
-```bash
-happier attach
-```
-
-При смене агента и для OpenCode через Custom ACP используйте запись задачи в `/workspace/personal/knowledge/task-<номер>/context.md`. У каждого режима свой личный каталог.
+В шаблоне Coder запланируйте ежечасный запуск `systemd-tmpfiles --user --clean /home/node/.agents/retention.conf` от пользователя `node`. Политика в `services/workspace/storage/retention.conf` хранит временные результаты сутки, сборки три дня, диагностику и кеш семь дней. Личные документы и рабочая копия проекта в очистку не входят.
 
 ## Управление
 
-**Проверить сервисы и конфигурацию**
-
-```bash
-./install.sh --status
-./install.sh --check
-```
-
-**Остановить с сохранением данных**
-
-```bash
-./install.sh --stop
-```
-
-**Запустить повторно**
-
-```bash
-./install.sh
-```
-
-### Если страница не открывается
-
-| Что проверить | Ожидаемое значение |
+| Команда | Результат |
 | --- | --- |
-| Адреса `*.gad.localhost` | `127.0.0.1` |
-| Порты | Портал `59089`, Authentik `59000`, приложения `59080–59086` |
-
-```bash
-docker logs --tail 50 gadsdlc-gitlab-1
-```
-
-### Перед подключением команды
-
-- **Вход.** В локальном демо используется HTTP. Coder доверяет группе Authentik без подтверждения почты. Для внешнего доступа настройте TLS, обратные адреса входа и проверку личности.
-- **Права.** Ограничьте сеть, тома и операции сервисов. В Cowork закройте Git, Docker и изменение проектных данных. В Development разрешите запись только в рабочую копию проекта.
-- **Данные.** Сохраните защищённые копии `.site`, `.volumes` и именованных томов вместе с согласованным снимком баз данных. Клон репозитория создаёт чистый стенд.
+| `./install.sh` | Установка или применение изменений |
+| `./install.sh --check` | Проверка конфигурации Compose после установки |
+| `./install.sh --status` | Состояние контейнеров основного стека |
+| `./install.sh --stop` | Остановка с сохранением данных |

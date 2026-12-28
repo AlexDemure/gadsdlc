@@ -1,13 +1,18 @@
 services:
   gateway:
     image: caddy:2-alpine
+    labels:
+      gad.gateway-version: ${GAD_GATEWAY_VERSION:-local}
     networks:
       default:
         aliases: [seafile.gad.localhost, happier.gad.localhost, authentik.gad.localhost, gitlab.gad.localhost]
       entry: {}
     restart: "no"
-    volumes: ["./.site/portal:/srv/portal:ro"]
-    ports: ["127.0.0.1:59089:59089","127.0.0.1:59080:59080", "127.0.0.1:59000:59000", "127.0.0.1:59081:59081", "127.0.0.1:59082:59082","127.0.0.1:59083:59083","127.0.0.1:59084:59084","127.0.0.1:59085:59085","127.0.0.1:59086:59086"]
+    volumes:
+      - ./.site/portal:/srv/portal:ro
+      - ./.site/access:/srv/access:ro
+    env_file: [./.site/gateway.env]
+    ports: ["127.0.0.1:59088:59088","127.0.0.1:59089:59089","127.0.0.1:59087:59087","127.0.0.1:59080:59080", "127.0.0.1:59000:59000", "127.0.0.1:59081:59081", "127.0.0.1:59082:59082","127.0.0.1:59083:59083","127.0.0.1:59084:59084","127.0.0.1:59085:59085","127.0.0.1:59086:59086"]
     configs:
       - source: gateway
         target: /etc/caddy/Caddyfile
@@ -67,9 +72,46 @@ services:
     container_name: !reset null
     restart: "no"
   hub:
+    depends_on:
+      hub-db:
+        condition: service_healthy
+    environment:
+      DB_URL: postgresql://mcphub:${HUB_DB_PASSWORD:?}@hub-db:5432/mcphub
+      BETTER_AUTH_SECRET: ${MCPHUB_JWT_SECRET:?}
+      BETTER_AUTH_ENABLED: "true"
+      BETTER_AUTH_URL: ${MCPHUB_URL}
+      BETTER_AUTH_OIDC_ENABLED: "true"
+      BETTER_AUTH_OIDC_DISCOVERY_URL: ${AUTHENTIK_URL}/application/o/hub/.well-known/openid-configuration
+      BETTER_AUTH_DISABLE_PASSWORD_LOGIN: "true"
+      OIDC_CLIENT_ID: hub
+      OIDC_CLIENT_SECRET: ${HUB_OIDC_SECRET:?}
     volumes: !override ["./.site/mcphub:/app/data"]
     restart: "no"
+  termix:
+    networks: !override [entry, default]
+    environment:
+      OIDC_ENV_OVERRIDE: "true"
+      OIDC_CLIENT_ID: termix
+      OIDC_CLIENT_SECRET: ${TERMIX_OIDC_SECRET:?}
+      OIDC_ISSUER_URL: ${AUTHENTIK_URL}/application/o/termix/
+      OIDC_AUTHORIZATION_URL: ${AUTHENTIK_URL}/application/o/authorize/
+      OIDC_TOKEN_URL: ${AUTHENTIK_URL}/application/o/token/
+      OIDC_USERINFO_URL: ${AUTHENTIK_URL}/application/o/userinfo/
+      OIDC_ALLOW_REGISTRATION: "true"
+      OIDC_FORCE_HTTPS: "false"
+      OIDC_LEGACY_CALLBACK: "false"
+  excaliself:
+    environment:
+      DRAW_BASE_URL: http://draw.gad.localhost:59091
+      BASE_URL: http://draw.gad.localhost:59091
+      OIDC_NAME: Authentik
+      OIDC_CLIENT_ID: draw
+      OIDC_CLIENT_SECRET: ${DRAW_OIDC_SECRET:?}
+      OIDC_ISSUER: ${AUTHENTIK_URL}/application/o/draw/
+      SSO_ONLY: "true"
+    networks: !override [default, entry]
   apprise:
+    ports: !reset []
     restart: "no"
   database:
     volumes: !override ["coder_local:/var/lib/postgresql/data"]
@@ -99,10 +141,25 @@ networks:
 configs:
   gateway:
     content: |
+      (sso) {
+        handle /outpost.goauthentik.io/* {
+          reverse_proxy authentik-server:9000
+        }
+        request_header -X-Authentik-Username
+        forward_auth authentik-server:9000 {
+          uri /outpost.goauthentik.io/auth/caddy
+          copy_headers X-Authentik-Username
+        }
+      }
       :59080 {
         reverse_proxy gitlab:80
       }
       :59000 {
+        @localAuth {
+          host 127.0.0.1
+          path /application/o/authorize/*
+        }
+        redir @localAuth http://authentik.gad.localhost:59000{uri} 302
         reverse_proxy authentik-server:9000
       }
       :59081 {
@@ -123,9 +180,56 @@ configs:
       :59086 {
         reverse_proxy hub:3000
       }
+      http://apprise.gad.localhost:59087 {
+        route {
+          import sso
+          @other not header X-Authentik-Username {$$GAD_OPERATOR}
+          respond @other 403
+          reverse_proxy apprise:8000 {
+            header_up Authorization "Basic {$$APPRISE_AUTH}"
+          }
+        }
+      }
+      http://cliproxy.gad.localhost:59088 {
+        route {
+          import sso
+          @other not header X-Authentik-Username {$$GAD_OPERATOR}
+          respond @other 403
+          reverse_proxy cliproxy:8317
+        }
+      }
       :59089 {
-        root * /srv/portal
-        file_server
+        redir http://workspace.gad.localhost:59089/
+      }
+      http://workspace.gad.localhost:59089 {
+        header {
+          Cache-Control "no-store"
+          Referrer-Policy "no-referrer"
+          X-Frame-Options "DENY"
+        }
+        route {
+          import sso
+          @key {
+            path /access/cliproxy
+            method GET
+            header X-GAD-Access owner
+            header X-Authentik-Username {$$GAD_OPERATOR}
+          }
+          handle @key {
+            root * /srv
+            file_server
+          }
+          handle /access/* {
+            respond 403
+          }
+          @owner {
+            path /operator
+            header X-Authentik-Username {$$GAD_OPERATOR}
+          }
+          respond @owner "yes" 200
+          root * /srv/portal
+          file_server
+        }
       }
 volumes:
   coder_local: {}

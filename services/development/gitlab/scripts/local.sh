@@ -8,10 +8,12 @@ export GITLAB_TOKEN_FILE="$PWD/.site/local-gitlab-token"
 trap 'if [[ -f "$GITLAB_TOKEN_FILE" ]];then unlink "$GITLAB_TOKEN_FILE";fi' EXIT
 base=http://127.0.0.1:59080
 for i in {1..120}; do
-  if curl -fsS --max-time 10 "$base/users/sign_in" >/dev/null 2>&1;then break;fi
+  if curl -fsS --max-time 10 "$base/users/sign_in" >/dev/null 2>&1 &&
+    curl -fsS --max-time 20 "$base/oauth/token" -d 'grant_type=password&username=root' --data-urlencode password@<(printf %s "$GITLAB_ROOT_PASSWORD") |
+    jq -er '.access_token | strings | select(length>0)' >"$GITLAB_TOKEN_FILE"; then break; fi
+  if [[ $i == 120 ]]; then echo "GitLab did not become ready" >&2; exit 1; fi
   sleep 3
 done
-curl -fsS "$base/oauth/token" -d 'grant_type=password&username=root' --data-urlencode password@<(printf %s "$GITLAB_ROOT_PASSWORD") |jq -er .access_token >"$GITLAB_TOKEN_FILE"
 api(){
   local path=$1
   shift

@@ -12,16 +12,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    restart: unless-stopped
+    restart: "no"
 
   excaliself:
-    image: ghcr.io/maciekzygmunt/excaliself:0.21.0
+    image: ghcr.io/maciekzygmunt/excaliself:0.21.0@sha256:4e40b66bd196a6404c83a1ac2ddbe96f815a4b9755c816e036cff08c2e25109c
     ports:
-      - "127.0.0.1:17889:3000"
+      - "127.0.0.1:59091:3000"
     environment:
       DATABASE_URL: postgresql://${DRAW_POSTGRES_USER:-excaliself}:${DRAW_POSTGRES_PASSWORD:?Set DRAW_POSTGRES_PASSWORD}@db:5432/${DRAW_POSTGRES_DB:-excaliself}
       BETTER_AUTH_SECRET: ${DRAW_BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
-      BASE_URL: ${DRAW_BASE_URL:-http://localhost:17889}
+      BASE_URL: ${DRAW_BASE_URL:-http://localhost:59091}
       TRUSTED_ORIGINS: ${DRAW_TRUSTED_ORIGINS:-}
       # Optional single sign-on, see https://excaliself.com/docs/single-sign-on/
       GOOGLE_CLIENT_ID: ${DRAW_GOOGLE_CLIENT_ID:-}
@@ -42,7 +42,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    restart: unless-stopped
+    restart: "no"
 
 volumes:
   pgdata:

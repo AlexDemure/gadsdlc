@@ -40,7 +40,7 @@
       "label": "Notifications",
       "id": "delivery",
       "type": "cloud",
-      "sublabel": "Bento + Apprise"
+      "sublabel": "Apprise"
     }
   ],
   "messages": [

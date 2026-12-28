@@ -55,21 +55,27 @@ fi
 shopt -s globstar
 export HAPPIER_USERS
 HAPPIER_USERS=$(jq -cs --slurpfile people configuration/users.json 'add|unique|map(select(. as $id |any($people[0][];.active and .login==$id)))|select(length>0)' factories/**/configuration/access.json)
+./installation/local/tools.sh
 ./webserver/render.sh
+./services/communication/apprise/scripts/delivery.sh
 ./services/workspace/coder/scripts/profiles.sh
+export GAD_GATEWAY_VERSION
+GAD_GATEWAY_VERSION=$(sha256sum installation/local/override.yaml | cut -d" " -f1)
 compose=(docker compose --env-file .site/local.env -f docker-compose.yaml)
 "${compose[@]}" up -d gateway authentik-server authentik-worker gitlab
 "${compose[@]}" up -d wiki
 ./integrations/documentation/local.sh
+./webserver/render.sh
 ./services/identity/authentik/scripts/local.sh
 "${compose[@]}" up -d --wait database
 "${compose[@]}" create --no-recreate coder
 ./services/workspace/coder/scripts/local.sh
 "${compose[@]}" up -d
+./services/administration/termix/setup.sh
 ./services/storage/seafile/scripts/local.sh
 ./services/development/gitlab/scripts/local.sh
 echo 'GAD SDLC → http://localhost:59089'
-if [[ ${1:-} == --demo && -t 1 ]]; then
+if [[ -t 1 ]]; then
   printf '\n%s\n%s\n\n' 'GitLab  http://gitlab.gad.localhost:59080/users/sign_in → authentik' 'Coder   http://coder.gad.localhost:59081/ → OpenID Connect'
   printf '%-12s %s\n' 'LOGIN' 'PASSWORD'
   while IFS= read -r login; do

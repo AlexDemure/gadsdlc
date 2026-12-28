@@ -18,3 +18,17 @@ services:
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
+  hub-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mcphub
+      POSTGRES_PASSWORD: ${HUB_DB_PASSWORD:?}
+      POSTGRES_DB: mcphub
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mcphub"]
+      interval: 3s
+      retries: 25
+    volumes:
+      - hub-db:/var/lib/postgresql/data
+volumes:
+  hub-db: {}

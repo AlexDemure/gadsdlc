@@ -110,7 +110,7 @@
     {
       "id": "notify",
       "type": "messagebus",
-      "label": "Bento + Apprise",
+      "label": "Apprise",
       "sublabel": "Optional delivery",
       "pos": [
         1010,

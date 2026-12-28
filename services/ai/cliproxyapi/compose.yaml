@@ -1,0 +1,13 @@
+services:
+  cliproxy:
+    image: eceasy/cli-proxy-api@sha256:700a7be55fe090f152c3fb3ddd94f5ce14474797534c9c611fdbc93e6993f915
+    restart: "no"
+    command: ["./CLIProxyAPI", "-config", "/state/config.yaml", "-local-model"]
+    environment:
+      MANAGEMENT_STATIC_PATH: /panel
+    networks: [entry]
+    volumes:
+      - ./.site/cliproxy:/state
+      - ./.site/panel:/panel:ro
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=1g,mode=1777,noexec,nosuid,nodev"]

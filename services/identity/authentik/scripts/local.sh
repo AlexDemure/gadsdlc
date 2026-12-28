@@ -35,4 +35,8 @@ provider happier "$HAPPIER_OIDC_SECRET" "http://happier.gad.localhost:59082/v1/o
 provider kaneo "$KANEO_OIDC_CLIENT_SECRET" "$KANEO_URL/api/auth/oauth2/callback/custom"
 provider seafile "$SEAFILE_OIDC_CLIENT_SECRET" "$SEAFILE_URL/oauth/callback/"
 if [[ -s .site/wiki-oidc ]];then provider wiki "$WIKI_OIDC_SECRET" "http://wiki.gad.localhost:59083/_api/auth/$(<.site/wiki-oidc)/callback";fi
+provider termix "$TERMIX_OIDC_SECRET" "http://termix.gad.localhost:59090/plugin-api/sso/callback"
+provider draw "$DRAW_OIDC_SECRET" "http://draw.gad.localhost:59091/api/auth/callback/oidc"
+provider hub "$HUB_OIDC_SECRET" "http://hub.gad.localhost:59086/api/auth/better/callback/oidc"
+source services/identity/authentik/scripts/gateway.sh
 ./services/identity/authentik/scripts/apply.sh --local

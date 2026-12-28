@@ -1,0 +1,3 @@
+urls:
+  - "forms://api.telegram.org/botBOT_TOKEN/sendRichMessage?:message=rich_message&:chat_id=CHAT_ID&:title=message_thread_id&cto=15&rto=20&retry=0&redirect=no":
+    - tag: project-tasks

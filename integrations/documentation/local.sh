@@ -24,3 +24,11 @@ if [[ -z $oidc ]];then
 fi
 printf '%s\n' "$oidc" >.site/wiki-oidc
 jq -nc --arg i "$id" --arg o "$oidc" '{authStrategies:[{id:$o,order:0,isVisible:true},{id:$i,order:1,isVisible:false}]}'|wiki "sites/$site" -X PUT -d @- |jq -e .ok >/dev/null
+# Populate only a missing landing page. Keep existing project documentation intact.
+status=$(wiki "sites/$site/pages/include?path=home" --no-fail -o /dev/null -w '%{http_code}')
+case "$status" in
+  200) ;;
+  404)
+    wiki "sites/$site/pages" -d '{"path":"home","title":"Workspace","editor":"markdown","content":"# Workspace\n\nДокументация проектов","render":"<h1>Workspace</h1><p>Документация проектов</p>","publishState":"published"}' >/dev/null ;;
+  *) echo "Wiki home HTTP $status" >&2; exit 1 ;;
+esac

@@ -1,0 +1,79 @@
+{
+  "blocks": [
+    {
+      "type": "heading",
+      "size": 2,
+      "text": "{{app_title}}"
+    },
+    {
+      "type": "paragraph",
+      "text": "{{app_body}}"
+    },
+    {
+      "type": "table",
+      "is_bordered": true,
+      "is_compact": true,
+      "cells": [
+        [
+          {
+            "text": "Задача",
+            "is_header": true,
+            "align": "left",
+            "valign": "middle"
+          },
+          {
+            "text": {
+              "type": "url",
+              "text": "{{taskname}}",
+              "url": "{{taskurl}}"
+            },
+            "align": "left",
+            "valign": "middle"
+          }
+        ],
+        [
+          {
+            "text": "Изменения",
+            "is_header": true,
+            "align": "left",
+            "valign": "middle"
+          },
+          {
+            "text": {
+              "type": "url",
+              "text": "{{changename}}",
+              "url": "{{changeurl}}"
+            },
+            "align": "left",
+            "valign": "middle"
+          }
+        ],
+        [
+          {
+            "text": "Проверка",
+            "is_header": true,
+            "align": "left",
+            "valign": "middle"
+          },
+          {
+            "text": {
+              "type": "url",
+              "text": "{{proofname}}",
+              "url": "{{proofurl}}"
+            },
+            "align": "left",
+            "valign": "middle"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": {
+        "type": "url",
+        "text": "Открыть выпуск в GitLab →",
+        "url": "{{sourceurl}}"
+      }
+    }
+  ]
+}

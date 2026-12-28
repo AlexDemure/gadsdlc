@@ -1,23 +1,73 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GAD SDLC · Digital Workspace</title>
+<title>GAD SDLC / Digital Workspace</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172541;font:16px/1.5 system-ui,sans-serif}
-main{width:min(1160px,92%);margin:28px auto}nav,header,article,a{display:flex;justify-content:space-between;align-items:center;gap:14px}
-nav,small,b{font:600 13px ui-monospace,monospace;letter-spacing:.08em}nav{padding:0 2px 22px}nav span{color:#317464}
-header{background:radial-gradient(circle at 90% 150%,#196b75,transparent 58%),#152844;color:white;border-radius:22px;padding:38px;flex-wrap:wrap}
-small{color:#83e5cd}h1{font-size:clamp(34px,5vw,60px);letter-spacing:-.05em;line-height:1.04;margin:16px 0}
-p{margin:0;color:#52637c;font-size:14px}header p{color:#d8e6f4}aside{display:grid;gap:10px;flex:0 1 345px}
-aside div{border-left:2px solid #68d7bf;padding-left:16px}h2{font-size:22px;letter-spacing:-.025em;margin:28px 0 16px}
-section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:14px}
-article{align-items:stretch;flex-direction:column;background:white;border-radius:16px;padding:21px;border:1px solid #e1e6ef}
-b{color:#286663}h3{margin:6px 0 0;font-size:19px}article p{flex:1}
-a{border-top:1px solid #e4ecf1;padding-top:12px;color:#2457c1;text-decoration:none;font-weight:600;font-size:14px}a:hover{text-decoration:underline}
-footer{padding:22px 0;color:#546781;font-size:13px}@media(max-width:600px){header{padding:22px}}
+main{width:min(1160px,92%);margin:28px auto}nav,header,article,a,summary,.line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+nav{font-size:13px;font-weight:650;margin-bottom:20px;letter-spacing:.07em}
+header{background:radial-gradient(circle at 90% 150%,#196b75,transparent 58%),#152844;color:white;border-radius:22px;padding:34px;flex-wrap:wrap}
+small{color:#83e5cd}h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;line-height:1.04;margin:16px 0}
+p{margin:0;color:#52637c;font-size:14px}header p{color:#d8e6f4}aside{display:grid;gap:12px;flex:0 1 345px}
+aside div{border-left:2px solid #68d7bf;padding-left:16px}h2{font-size:21px;letter-spacing:-.025em;margin:28px 0 14px}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+article,details{align-items:stretch;flex-direction:column;background:white;border-radius:16px;padding:20px;border:1px solid #e1e6ef}
+h3{margin:0;font-size:19px;display:flex;align-items:center;gap:12px}article p{flex:1}
+h3 span{width:34px;height:34px;background:#e4f6f1;color:#206661;border-radius:9px;display:grid;place-items:center;font-size:14px}
+a,button{color:#2457a5;text-decoration:none;font-weight:600;font-size:14px}article a{border-top:1px solid #e4ecf1;padding-top:12px}
+a:hover{text-decoration:underline}details{margin-top:18px}button,summary{cursor:pointer}button,input{padding:10px 14px;border:1px solid #d5deed;background:white;border-radius:10px}input{width:100%;margin-top:20px;font:inherit}
+.line{flex-wrap:wrap;margin:12px 0}code{overflow-wrap:anywhere}summary{font-weight:600}summary:after{content:'+'}details[open] summary:after{content:'−'}
+@media(max-width:850px){section{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){section{grid-template-columns:1fr}header{padding:22px}}
 </style>
-<main><nav>GAD / SDLC <span>● LOCAL DEMO</span></nav>
-<header><div><small>SMALL TEAM &nbsp; / &nbsp; FIELDNOTES</small><h1>Digital Workspace</h1>
-<p>Начните с Authentik, затем откройте нужный сервис.</p></div>
+<main><nav>GAD / SDLC <a href="http://authentik.gad.localhost:59000/if/user/">Мой профиль ↗</a></nav>
+<header><div><small>SELF-HOSTED AI WORKSPACE</small><h1>Digital Workspace</h1><p>Один вход через Authentik</p></div>
 <aside><div>Cowork<p>Личные черновики, отчёты и медиа</p></div><div>Development<p>История → ревью → приёмка → релиз</p></div></aside></header>
-<!--DIRECTORY-->
-<footer>Локальный стенд · Данные для первого входа находятся в .site/passwords на компьютере владельца.</footer></main></html>
+<details><summary>Подключение клиентов</summary>
+<p>Откройте Coder через OpenID Connect. Для VS Code, Cursor и Orca выберите SSH и подключитесь к созданной среде. Для Happier используйте этот сервер при привязке устройства.</p>
+<div class="line"><code>http://happier.gad.localhost:59082</code><button data-copy>Скопировать адрес</button></div>
+<div class="line"><code>coder login http://coder.gad.localhost:59081</code><button data-copy>Скопировать команду</button></div>
+</details>
+<input type="search" aria-label="Поиск сервиса" placeholder="Найти сервис">
+<div id="catalog"></div><p role="status"></p></main>
+<script>
+const catalog=document.querySelector('#catalog'),statusLine=document.querySelector('[role=status]'),search=document.querySelector('input');
+const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
+async function start(){
+ const [response,access]=await Promise.all([fetch('/services.json'),fetch('/operator')]);
+ if(!response.ok)throw Error();
+ const operator=access.ok&&(await access.text()).trim()==='yes';
+ const items=await response.json();
+ function render(){
+  catalog.replaceChildren();const groups=new Map();
+  for(const [category,title,info,host,port,path,role] of items){
+   if(role&&!operator)continue;
+   if(![category,title,info,host].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))continue;
+   if(!groups.has(category)){const grid=el('section');groups.set(category,grid);catalog.append(el('h2',category),grid)}
+   const card=el('article'),label=el('h3'),link=el('a','Открыть'),base='http://'+host+'.gad.localhost:'+port;
+   label.append(el('span',title.slice(0,2).toUpperCase()),title);
+   link.href=base+path;link.target='_blank';link.rel='noopener noreferrer';link.append(el('span','↗'));link.setAttribute('aria-label','Открыть '+title);
+   card.append(label,el('p',info));
+   if(host==='cliproxy'){
+    const copy=el('button','Скопировать ключ управления');
+    copy.dataset.key='cliproxy';card.append(el('code',base),copy);
+   }
+   groups.get(category).append(card);card.append(link);
+  }
+  if(!groups.size)catalog.append(el('p','Сервисы не найдены'));
+ }
+ render();search.oninput=render;
+}
+document.addEventListener('click',async e=>{
+ const button=e.target.closest('button');if(!button)return;
+ const label=button.textContent;button.disabled=true;
+ try{
+  let text;
+  if(button.dataset.key){
+   const r=await fetch('/access/cliproxy',{cache:'no-store',redirect:'error',headers:{'X-GAD-Access':'owner'}});
+   if(!r.ok)throw Error();text=(await r.text()).trim();if(!/^[a-f0-9]{64}$/.test(text))throw Error();
+  }else text=button.previousElementSibling.textContent;
+  await navigator.clipboard.writeText(text);button.textContent='Скопировано';
+ }catch{button.textContent='Проверьте вход и доступ к буферу обмена'}
+ setTimeout(()=>{button.textContent=label;button.disabled=false},2500);
+});
+start().catch(()=>{statusLine.textContent='Обновите страницу для повторного входа.'});
+</script></html>

@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info:
+  title: Workspace Apprise
+  version: 1.0.0
+servers:
+  - url: http://agent-delivery:8000
+paths:
+  /notify/ROUTE-open:
+    post:
+      operationId: open_topic
+      summary: Создать тему одной новой истории в закреплённой группе.
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 128}
+      responses:
+        '200': {description: Telegram возвращает ok и result.message_thread_id}
+  /notify/ROUTE-tasks:
+    post:
+      operationId: publish_card
+      summary: Передать одну подтверждённую карточку события в тему истории через Apprise.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [format, tag, title, body]
+              properties:
+                format: {type: string, enum: [text]}
+                tag: {type: string, enum: [ROUTE-tasks]}
+                title: {type: string, pattern: '^[1-9][0-9]*$', description: Номер темы Telegram}
+                body: {type: string, description: Сериализованный JSON InputRichMessage с таблицами}
+      responses:
+        '200': {description: Ответ Apprise}
+  /notify/ROUTE-close:
+    post:
+      operationId: close_topic
+      summary: Закрыть тему после подтверждённого итогового отчёта.
+      parameters:
+        - name: message_thread_id
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200': {description: Telegram возвращает ok и result}

@@ -45,14 +45,19 @@ echo '{}' >"$home/.config/opencode/opencode.json"
 if [[ $EUID == 0 ]];then chown -R 1000:1000 "$home";fi
 image=$(docker inspect -f '{{.Image}}' "$agent")
 id=$(docker inspect -f '{{.Id}}' "$agent")
-if [[ $(docker inspect -f '{{index .Config.Labels "workspace.agent"}}' "$name" 2>/dev/null || :) != "$id" ]];then
+if [[ $(docker inspect -f '{{index .Config.Labels "workspace.agent"}}/{{index .Config.Labels "workspace.lock"}}' "$name" 2>/dev/null || :) != "$id/flock" ]];then
   if docker inspect "$name" >/dev/null 2>&1;then docker rm -f "$name" >/dev/null;fi
-  docker run -d --name "$name" --label "workspace.agent=$id" --restart unless-stopped \
+  docker run -d --name "$name" --label "workspace.agent=$id" --label workspace.lock=flock --init --restart unless-stopped \
     --network "container:$agent" --user 1000:1000 --read-only --tmpfs /tmp:rw,size=128m \
     --memory 1g --cpus 1 --cap-drop ALL --security-opt no-new-privileges \
     -v "$root/app:/app:ro" -v "$home:/home/node" -w /app \
     -e MEMMY_EMBEDDING_MODEL_ROOT=/app/resources/embedding-models \
-    --entrypoint node "$image" Memory/dist/src/server/index.js >/dev/null
+    --entrypoint /usr/bin/flock "$image" -n -F /home/node/.memmy/workspace.lock sh -ec '
+      # The container can reuse a previous PID. Only the exclusive database owner
+      # may clear stale Memmy PID markers after an interrupted shutdown.
+      rm -f /home/node/.memmy/memory-service/service.lock /home/node/.memmy/memory.sqlite.server.lock
+      exec node Memory/dist/src/server/index.js
+    ' >/dev/null
 else
   [[ $(docker inspect -f '{{.State.Running}}' "$name") == true ]] || docker start "$name" >/dev/null
 fi

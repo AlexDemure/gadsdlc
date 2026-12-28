@@ -78,6 +78,7 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 | Файл от корня репозитория | Что указать |
 | --- | --- |
 | `configuration/users.json` | Уникальные `login` и `email`, имя `name`, признак активности `active` |
+| `configuration/corporate.json` | VPN и Exchange. По умолчанию выключены. При включении заполните таблицу ниже и повторите `./install.sh`. |
 | `configuration/access.json` | Приложения Authentik в `local` и логин оператора в `operator` |
 | `configuration/projects.json` | Репозитории в формате `группа/проект` |
 | `services/development/gitlab/configuration/access.json` | Группы, уровень доступа и соответствия логинов GitLab |
@@ -89,6 +90,19 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 | `webserver/configuration/lessons.json` | Раздел, название урока, действия и команды |
 | `webserver/configuration/icons.json` | Логотипы клиентов и сервисов |
 | `webserver/videos/` | MP4 и WebM для уроков установки и режимов |
+
+### Корпоративный доступ
+
+| Поле в `configuration/corporate.json` | Значение |
+| --- | --- |
+| `enabled`, `name`, `users` | `true`, название организации и список логинов Workspace. Карточка видна только активным участникам списка. |
+| `gateway`, `authGroup` | Хост AnyConnect без схемы, группа входа или пустая строка. Нужны Linux, `/dev/net/tun` и вход по паролю без интерактивного MFA. |
+| `domain`, `exchangeUrl` | Почтовый домен и HTTPS-адрес EWS с Basic Auth. Проверка запрашивает только ID папки входящих через VPN. |
+| `mailUrl`, `calendarUrl` | HTTPS-ссылки для браузера. Туннель действует на сервере. |
+| Вход | После SSO введите корпоративный логин и пароль в карточке организации. Сначала подключается VPN, затем проверяется Exchange. |
+| Хранение | Пароль после проверки сохраняется в закрытом файле тома VPN сотрудника без шифрования. Для удаления отключите учётную запись в карточке до исключения из списка. |
+| Рабочее место | Для корпоративного запроса используйте `curl --config ~/.config/workspace/vpn.curl`. Остальной трафик идёт напрямую. |
+
 
 ### Модели
 

@@ -243,21 +243,8 @@ body:has(.localHelp[open]){overflow:hidden}
 #directory .connectionGrid button[data-result]{font-size:12px}
 #directory .lessons{margin-top:0}
 #directory .textGuide .command{margin-top:9px}
-#directory .clientBox{display:grid;align-content:start;gap:7px;padding:14px;min-width:0}
-#directory .clientTop{display:flex;align-items:center;width:100%;gap:9px;min-height:40px;font-size:15px;font-weight:600}
-#directory .clientTop span:nth-child(2),#directory .clientTop strong{flex:1}
-#directory .clientTop small,#directory .clientBox>small,#directory .connectionGrid small{display:block;color:var(--muted);font-size:12px;font-weight:400}
-#directory #accounts .accessCell a.compact,#directory .compact{box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:1px solid var(--line);border-radius:8px;color:#2459ab;background:white}
-#directory .compact:hover{background:#e8f1ff;border-color:#aec6f3}
-#directory .groupHead .compact{margin-left:auto}
-#directory .field{display:flex;align-items:center;gap:4px;padding:2px 3px 2px 9px;border-radius:8px;background:#f4f7fc;min-width:0;width:100%;box-sizing:border-box}
-#directory .field code{overflow-wrap:anywhere;white-space:normal;font:12px ui-monospace,monospace;flex:1;min-width:0;width:0;color:#2c4362;background:transparent;border:0;padding:0}
-#directory .field .compact{border:0;background:transparent}
-#directory .connectionGrid .accessCell{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:6px}
-#directory .indicator{width:9px;height:9px;flex:none;border-radius:50%;background:#df9e12;box-shadow:0 0 0 3px #fdf2d7;margin:0 5px}
-#directory .indicator[data-state=available]{background:#149067;box-shadow:0 0 0 3px #ddf5eb}
-#directory .indicator[data-state=error]{background:#da3e47;box-shadow:0 0 0 3px #ffe2e6}
-@media(max-width:570px){#directory .clientList{grid-template-columns:1fr}#directory .groupHead{display:flex;gap:8px}#directory .connectionGrid .accessCell{display:grid}}
+/*@CARDS_STYLE@*/
+#directory .corporateFields{padding:16px 18px}#directory .corporateFields+small:not(:empty){display:block;color:#a93232;padding:0 18px 14px}#directory .compact[hidden]{display:none}
 </style>
 <div class="mast"><div><strong><svg width="26" height="27" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ed131c" d="M1 9 16 1l15 8-15 8zM1 16l5-3 10 5 10-5 5 3-15 8zM1 23l5-3 10 5 10-5 5 3-15 8z"/></svg>Workspace</strong><span><span id="login"></span></span><a href="/outpost.goauthentik.io/sign_out">Выйти</a></div></div>
 <div id="directory">
@@ -278,6 +265,7 @@ function linkTo(text,url){
 const symbols={
  cliproxy:['#6547b4','M7 10l6 6-6 6 M16 22h9 M17 10h8'],
  vpn:['#148372','M16 5 25 9v6q0 7-9 12-9-5-9-12V9z M12 16l3 3 6-7'],
+ outlook:["#196ab7","M6 9h20v15H6z M6 9l10 8L26 9"],
  calendar:['#3165c7','M7 9h18v16H7z M7 14h18 M12 6v5 M20 6v5 M12 18h2 M18 18h2 M12 21h2'],
  google:['#4285f4','M23 10a9 9 0 1 0 2 6h-9 M25 16a9 9 0 0 1-3 7l-4-3'],
  'google-gmail':['#cc433b','M6 24V9l10 8L26 9v15 M6 13l10 8 10-8'],
@@ -373,18 +361,7 @@ async function start(){
   }
  }
  fold.ontoggle=()=>{if(!fold.open)view.querySelector('video')?.pause();else if(!view.children.length)menu.querySelector('button').click()};
- const glyphs={
-  open:'M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5',
-  copy:'M9 9h11v12H9zM15 6V3H4v12h2',
-  download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
-  ok:'m4 12 5 5L20 6',error:'M6 6l12 12M18 6 6 18'
- };
- function paint(element,symbol){
-  element.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+glyphs[symbol]+'"/></svg>';
- }
- function action(label,url,symbol='open'){
-  const a=url?linkTo('',url):button('');a.className='compact';a.title=label;a.setAttribute('aria-label',label);paint(a,symbol);return a;
- }
+/*@CARDS_JS@*/
  const status=new Map();
  function indicator(host){
   const light=node('span',null,'indicator');light.setAttribute('role','status');
@@ -407,20 +384,64 @@ async function start(){
  }
  const clients=section('clients','Клиенты','Подключение к рабочему месту'),row=node('div',null,'clientList');clients.append(row);
  for(const [key,name,type] of [['happier','Happier','Чат'],['orca','Orca','Терминал'],['code','VS Code','Редактор'],['cursor','Cursor','Редактор']]){
-  const item=node('article',null,'clientBox panel'),line=node('div',null,'clientTop'),label=node('span',name),chat=key==='happier';
-  label.append(node('small',type));line.append(icon(key,name),label);
-  if(!chat)line.append(action('Скачать '+name,downloads[key],'download'));
-  line.append(action(chat?'Открыть Happier':'Открыть Coder',chat?byHost.happier.url:byHost.coder.url));
-  item.append(line);
-  if(chat)item.append(node('small','Happier Relay'),field('адрес Happier Relay',new URL(byHost.happier.url).origin));
-  else if(key==='orca')item.append(node('small','Подключение по SSH'),field('команду SSH','coder ssh cowork'));
-  else item.append(node('small','Настройка SSH'),field('команду настройки SSH','coder config-ssh'));
-  row.append(item);
+  row.append(clientCard(key,name,type,downloads[key],key==="happier"?byHost.happier.url:byHost.coder.url,new URL(byHost.happier.url).origin,["coder ssh cowork","coder ssh development-small-team"],()=>{
+   const dialog=node("dialog",null,"localHelp"),close=action("Закрыть",null,"error"),holder=node("div",null,"lessonView");
+   close.onclick=()=>dialog.close();dialog.append(close,holder);$("directory").append(dialog);
+   const choice=[...menu.querySelectorAll(".choice")].find(b=>b.textContent===name);choice.click();holder.append(...view.childNodes);
+   dialog.onclose=()=>{holder.querySelector("video")?.pause();view.append(...holder.childNodes);dialog.remove()};dialog.showModal();
+  }));
  }
  const accounts=section('accounts','Учётные записи','Индикатор показывает доступность сервиса');
  const group=node('div',null,'accountGroup panel'),head=node('div',null,'groupHead');
- head.append(icon('authentik','Authentik'),node('h3','Authentik'),node('span','SSO','authTag'),indicator('authentik'),node('span',login),action('Открыть профиль',byHost.authentik.url));
+ head.append(icon('authentik','Authentik'),node('h3','Authentik'),node('span','Единый вход SSO','authTag'),indicator('authentik'),node('span',login),action('Открыть профиль',byHost.authentik.url));
  group.append(head);accounts.append(group);
+ async function corporate(){
+  const url='/api/corporate',card=node('div',null,'accountGroup panel');
+  const head=node('div',null,'groupHead'),grid=node('div',null,'accessGrid');
+  const form=node('form',null,'corporateFields'),feedback=node('small');
+  const submit=action('Подключить VPN и проверить почту',null,'ok'),remove=action('Отключить и удалить данные',null,'unlink');
+  submit.type='submit';feedback.setAttribute('role','status');
+  const fields={};
+  for(const [key,text] of [['login','Логин или почта'],['password','Пароль']]){
+   const label=node('label',text),input=node('input');fields[key]=input;
+   input.type=key==='login'?'text':'password';input.autocomplete=key==='login'?'username':'current-password';
+   input.required=true;label.append(input);form.append(label);
+  }
+  form.append(submit);card.append(head,grid,form,feedback);
+  const lights=[];
+  function show(state,title){
+   for(const label of lights)label.replaceChildren(signal(state,title),document.createTextNode(title));
+  }
+  async function request(method,body){
+   submit.disabled=remove.disabled=true;feedback.textContent='';
+   show('checking','Проверка соединения');
+   try{
+    const response=await fetch(url,{method,headers:{'Content-Type':'application/json'},cache:'no-store',redirect:'error',body:JSON.stringify(body),signal:AbortSignal.timeout(48000)});
+    if(response.status===404){card.remove();return}
+    const data=await response.json();
+    if(!head.children.length){
+     head.append(icon('vpn',data.name),node('h3',data.name),node('small','Корпоративная учётная запись','authTag'),remove);
+     for(const [key,name,link] of [['vpn','VPN'],['outlook','Почта Outlook',data.mailUrl],['calendar','Календарь',data.calendarUrl]]){
+      const cell=node('div',null,'accessCell'),text=node('div',null,'serviceLabel'),label=node('span',null,'state');
+      lights.push(label);text.append(node('strong',name),label);cell.append(icon(key,name),text);
+      if(link)cell.append(action('Открыть '+name,link));grid.append(cell);
+     }
+     group.after(card);
+    }
+    remove.hidden=!data.saved;
+    if(!response.ok)throw Error(data.error);
+    show(data.connected?'available':'error',data.connected?'Подключено':'Не подключено');
+    if(method!=='GET')form.reset();
+   }catch(e){
+    show('error','Нет связи');
+    feedback.textContent=({input:'Проверьте логин и пароль.',vpn:'Не удалось подключить VPN.',exchange:'Почта отклонила вход.',exchange_unavailable:'Почта недоступна через VPN.'})[e.message]||'Проверьте доступ к сервису.';
+   }finally{submit.disabled=remove.disabled=false}
+  }
+  form.onsubmit=e=>{e.preventDefault();request('PUT',{login:fields.login.value,password:fields.password.value})};
+  remove.onclick=()=>{if(confirm('Отключить VPN и удалить сохранённые данные?'))request('DELETE')};
+  await request('GET');
+ }
+ corporate();
  const grid=node('div',null,'accessGrid');group.append(grid);
  for(const host of ['gitlab','kaneo','wiki','seafile','hub','termix','draw','apprise']){
   const t=byHost[host];if(!t)continue;
@@ -435,9 +456,8 @@ async function start(){
   ['cliproxy','CLIProxyAPI','Ключ управления','••••••••••••']
  ]){
   const t=byHost[host];if(!t)continue;
-  const item=node('div',null,'accessCell'),title=node('div',null,'clientTop');
-  title.append(icon(t.key,label),node('strong',label),indicator(host),action('Открыть '+label,t.url));
-  item.append(title,node('small','Адрес сервера'),field('адрес '+label,new URL(t.url).origin),node('small',second),field(second,value,host==='cliproxy'));connections.append(item);
+  const item=connectionCard(t.key,label,t.url,indicator(host));
+  item.append(node('small','Адрес сервера'),field('адрес '+label,new URL(t.url).origin),node('small',second),field(second,value,host==='cliproxy'));connections.append(item);
  }
  status.forEach((_,host)=>check(host));
  setInterval(()=>{if(!document.hidden)status.forEach((_,host)=>check(host))},60000);

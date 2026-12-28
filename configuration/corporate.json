@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "name": "Corporate",
+  "gateway": "",
+  "authGroup": "",
+  "domain": "",
+  "exchangeUrl": "",
+  "mailUrl": "",
+  "calendarUrl": "",
+  "users": []
+}

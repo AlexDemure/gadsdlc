@@ -10,5 +10,5 @@ jq --arg id "$wiki_id" 'map(if .[3]=="wiki" and ($id|length)>0 then .[5]="/_api/
 mv .site/portal/services.tmp .site/portal/services.json
 cp webserver/configuration/icons.json .site/portal/icons.json
 cp webserver/configuration/lessons.json .site/portal/lessons.json
-cp webserver/home.html .site/portal/index.tmp
+awk '/@CARDS_STYLE@/{while((getline line < "webserver/cards.css")>0)print line;next} /@CARDS_JS@/{while((getline line < "webserver/cards.js")>0)print line;next} {print}' webserver/home.html >.site/portal/index.tmp
 mv .site/portal/index.tmp .site/portal/index.html

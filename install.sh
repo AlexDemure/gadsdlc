@@ -23,6 +23,7 @@ for team in factories/**/configuration/team.json; do
       (.telegram==null or (.telegram|test("^[A-Za-z0-9_]{5,32}$"))))' "$team" >/dev/null ||
     { echo "Invalid team configuration in $team" >&2; exit 1; }
 done
+if [[ ${1:-} == --check ]];then ./services/identity/vpn/install.sh check;fi
 case ${1:-} in
   "") exec installation/local/install.sh ;;
   --stop|--status|--check)
@@ -30,7 +31,7 @@ case ${1:-} in
     HAPPIER_USERS=$(jq -c '[.[]|select(.active)|.login]' configuration/users.json)
     compose=(docker compose --env-file .site/local.env -f docker-compose.yaml)
     case "$1" in
-      --stop) docker ps -q --filter "label=gad.project=$COMPOSE_PROJECT_NAME" | xargs -r docker stop; "${compose[@]}" stop; if [[ -d .site/notify/agents/auth ]]; then docker compose --project-directory . -p "$COMPOSE_PROJECT_NAME-notify" -f services/communication/apprise/delivery.yaml stop; fi ;;
+      --stop) docker ps -q --filter "label=gad.vpn=$COMPOSE_PROJECT_NAME" | xargs -r docker stop; docker ps -q --filter "label=gad.project=$COMPOSE_PROJECT_NAME" | xargs -r docker stop; "${compose[@]}" stop; if [[ -d .site/notify/agents/auth ]]; then docker compose --project-directory . -p "$COMPOSE_PROJECT_NAME-notify" -f services/communication/apprise/delivery.yaml stop; fi ;;
       --status) "${compose[@]}" ps; docker ps -a --filter "label=gad.project=$COMPOSE_PROJECT_NAME" --format "table {{.Names}}\t{{.Status}}" ;;
       --check) "${compose[@]}" config -q ;;
     esac ;;

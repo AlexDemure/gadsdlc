@@ -1,0 +1,56 @@
+#directory .clientBox{display:grid;align-content:start;gap:7px;padding:14px;min-width:0}
+#directory .clientTop{display:flex;align-items:center;width:100%;gap:9px;min-height:40px;font-size:15px;font-weight:600}
+#directory .clientTop span:nth-child(2),#directory .clientTop strong{flex:1}
+#directory .clientTop small,#directory .clientBox>small,#directory .connectionGrid small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+#directory #accounts .accessCell a.compact,#directory .compact{box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:1px solid var(--line);border-radius:8px;color:#2459ab;background:white}
+#directory .compact:hover{background:#e8f1ff;border-color:#aec6f3}
+#directory .groupHead .compact{margin-left:auto}
+#directory .field{display:flex;align-items:center;gap:4px;padding:2px 3px 2px 9px;border-radius:8px;background:#f4f7fc;min-width:0;width:100%;box-sizing:border-box}
+#directory .field code{overflow-wrap:anywhere;white-space:normal;font:12px ui-monospace,monospace;flex:1;min-width:0;width:0;color:#2c4362;background:transparent;border:0;padding:0}
+#directory .field .compact{border:0;background:transparent}
+#directory .connectionGrid .accessCell{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:6px}
+#directory .indicator{width:9px;height:9px;flex:none;border-radius:50%;background:#df9e12;box-shadow:0 0 0 3px #fdf2d7;margin:0 5px}
+#directory .indicator[data-state=available]{background:#149067;box-shadow:0 0 0 3px #ddf5eb}
+#directory .indicator[data-state=error]{background:#da3e47;box-shadow:0 0 0 3px #ffe2e6}
+@media(max-width:570px){#directory .clientList{grid-template-columns:1fr}#directory .groupHead{display:flex;gap:8px}#directory .connectionGrid .accessCell{display:grid}}
+#directory .field code{display:block;min-width:0;margin:0;text-align:left;background:none;padding:0;letter-spacing:normal}
+#directory .clientBox .clientTop{gap:7px}
+#directory .clientBox .clientTop small{display:block;font-weight:400}
+#directory .clientBox .clientTop span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+#directory .compact{margin:0;cursor:pointer;text-decoration:none}
+#directory .compact svg{width:17px;height:17px;flex-shrink:0;display:block}
+#directory .compact:disabled{opacity:.55}
+#directory .compact[data-result=error]{color:#c33737}
+#directory .compact[data-result=ok]{color:#13765b}
+#directory .groupHead .compact:last-of-type{margin-left:auto}
+#directory .accountGroup .loginPanel{background:white;border:0}
+#directory .loginRows:empty,#directory .loginRow:empty{display:none}
+#directory .accountGroup .person form:not([hidden]),#directory .corporateFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:12px;padding:14px 18px;align-items:end;border-top:1px solid var(--line);margin:0}
+#directory .accountGroup form label{display:grid;gap:6px;min-width:0;font:500 13px/1.45 system-ui;color:#405673}
+#directory .accountGroup form input{box-sizing:border-box;font:14px system-ui;height:42px;width:100%;margin:0;padding:0 12px;border:1px solid #d8e1ee;background:#f8fafc;border-radius:8px;color:var(--ink)}
+#directory #accounts form .compact{height:42px;width:42px;min-width:42px;border-radius:8px;padding:0;background:#2056be;color:white;border:0}
+#directory .loginPanel .actions{display:flex;align-items:center;gap:8px}
+#directory .accountGroup .state:before{display:none}
+#directory .credentials .copyField{margin:0}
+#directory .accountGroup .state{color:var(--muted)}
+#directory .compact:focus-visible{outline:2px solid #2459ab}
+#directory .clientBox:has(select) select{width:100%;min-width:0;padding:4px 8px;border:1px solid var(--line);font-size:13px;border-radius:6px}
+@media(max-width:720px){
+ #directory .accountGroup .person form:not([hidden]),#directory .corporateFields{grid-template-columns:minmax(0,1fr) auto}
+ #directory .accountGroup form label:first-child{grid-column:1/-1}
+ #directory .accountGroup .groupHead{display:flex;flex-wrap:wrap}
+}
+#directory #accounts .connectionGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));min-width:0}
+#directory #accounts .connectionGrid .accountGroup{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;min-width:0;padding:16px;border:0;box-shadow:none;background:white}
+#directory #accounts .connectionGrid .accountGroup[hidden]{display:none}
+#directory #accounts .connectionGrid .credentials,#directory #accounts .connectionGrid dl{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:0;margin:0}
+#directory #accounts .connectionGrid dt{color:var(--muted);font:400 12px/1.5 system-ui}
+#directory #accounts .connectionGrid .copyField{display:flex;align-items:center;padding:4px 5px 4px 10px;gap:6px;min-height:44px;background:#f4f7fc;border:0;border-radius:8px}
+#directory #accounts .connectionGrid code{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;background:none;padding:0}
+#directory #accounts .indicator{flex:none}
+#directory #accounts .connectionGrid .copyField:before{display:none}
+#directory #accounts .connectionGrid :is(.field,.copyField){box-sizing:border-box;min-height:42px;padding:4px 5px 4px 10px;gap:6px;border-radius:8px;background:#f4f7fc}
+#directory #accounts .connectionGrid :is(.field,.copyField) .compact{background:transparent;border:0;width:32px;min-width:32px;height:32px;padding:0}
+#directory #accounts .connectionGrid :is(.field,.copyField) .compact:hover{background:#e8f1ff}
+#directory #accounts .connectionGrid :is(dt,small){font:400 12px/1.5 system-ui;color:var(--muted)}
+#directory #accounts .connectionGrid :is(.field,.copyField) code{font:12px ui-monospace,monospace;color:#2c4362;letter-spacing:normal}

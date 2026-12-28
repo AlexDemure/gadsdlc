@@ -61,6 +61,9 @@ for profile in .site/profiles/*/*; do
   mkdir -p "$file"
   coder_api "workspacebuilds/$id/state" </dev/null |jq -er '.resources[]|select(.type=="coder_agent")|.instances[0].attributes.token|select(length>0)' >"$file/token"
   args=()
+  if jq -e --arg login "$login" ".enabled and (.users | index(\$login)!=null)" configuration/corporate.json >/dev/null;then
+    args+=(-v "$PWD/.site/vpn/$login/vpn.curl:/home/node/.config/workspace/vpn.curl:ro")
+  fi
   args+=(-e OPENCODE_CONFIG=/home/node/.agents/opencode.json)
   if [[ -s $profile/codex.toml ]];then
     args+=(-v "$PWD/$profile/codex.toml:/home/node/.codex/config.toml:ro")
@@ -73,7 +76,7 @@ for profile in .site/profiles/*/*; do
     route=$(jq -er .route "$profile/notifications.json")
     args+=(--network "${project}-notify_delivery" -v "$PWD/.site/notify/mcp/node_modules:/home/node/.agents/delivery/node_modules:ro" -v "$PWD/.site/notify/agents/$route.netrc:/run/secrets/notify.netrc:ro")
   fi
-  stamp=$( { echo "$id";sha256sum "$root/scripts/environments.sh" .site/model.password;docker image inspect "$project-agent" -f '{{.Id}}';find "$profile" -type f -print0 |sort -z|xargs -0 sha256sum; } |sha256sum|cut -d' ' -f1)
+  stamp=$( { echo "$id";sha256sum "$root/scripts/environments.sh" .site/model.password;printf "%s\n" "${args[@]}";docker image inspect "$project-agent" -f '{{.Id}}';find "$profile" -type f -print0 |sort -z|xargs -0 sha256sum; } |sha256sum|cut -d' ' -f1)
   if docker inspect "$name" >/dev/null 2>&1;then
     [[ $(docker inspect "$name" -f '{{index .Config.Labels "gad.project"}}') == "$project" ]]
     if [[ $(docker inspect "$name" -f '{{index .Config.Labels "gad.revision"}}') == "$stamp" ]];then

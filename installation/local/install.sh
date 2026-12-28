@@ -59,10 +59,12 @@ HAPPIER_USERS=$(jq -cs --slurpfile people configuration/users.json 'add|unique|m
 ./services/ai/cliproxyapi/models.sh
 ./webserver/render.sh
 ./services/communication/apprise/scripts/delivery.sh
+./services/identity/vpn/install.sh prepare
 export GAD_GATEWAY_VERSION
-GAD_GATEWAY_VERSION=$(sha256sum installation/local/override.yaml | cut -d" " -f1)
+GAD_GATEWAY_VERSION=$(cat installation/local/override.yaml .site/routes/corporate | sha256sum | cut -d" " -f1)
 compose=(docker compose --env-file .site/local.env -f docker-compose.yaml)
 "${compose[@]}" up -d gateway authentik-server authentik-worker gitlab
+./services/identity/vpn/install.sh start
 "${compose[@]}" up -d wiki
 ./integrations/documentation/local.sh
 ./webserver/render.sh

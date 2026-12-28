@@ -11,6 +11,7 @@ services:
     volumes:
       - ./.site/portal:/srv/portal:ro
       - ./.site/access:/srv/access:ro
+      - ./.site/routes:/srv/routes:ro
     env_file: [./.site/gateway.env]
     ports: ["127.0.0.1:59088:59088","127.0.0.1:59089:59089","127.0.0.1:59087:59087","127.0.0.1:59080:59080", "127.0.0.1:59000:59000", "127.0.0.1:59081:59081", "127.0.0.1:59082:59082","127.0.0.1:59083:59083","127.0.0.1:59084:59084","127.0.0.1:59085:59085","127.0.0.1:59086:59086"]
     configs:
@@ -225,6 +226,7 @@ configs:
         }
         route {
           import sso
+          import /srv/routes/corporate
           respond /whoami "{http.request.header.X-Authentik-Username}" 200
           import probe authentik authentik-server:9000 /-/health/ready/
           import probe gitlab gitlab:80 /users/sign_in

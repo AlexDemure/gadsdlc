@@ -94,6 +94,9 @@ for profile in .site/profiles/*/*; do
     -v "$PWD/$file/token:/run/secrets/coder:ro" -v "$PWD/$profile:/home/node/.agents:ro" \
     -v "$PWD/$profile/instructions.md:/workspace/AGENTS.md:ro" \
     "${args[@]}" "$project-agent" >/dev/null
+  if [[ $mode != cowork ]];then
+    docker exec -u node "$name" sh -ec 'git config --global --get-all include.path 2>/dev/null | grep -Fxq /workspace/gitlab/.gitconfig || git config --global --add include.path /workspace/gitlab/.gitconfig'
+  fi
   docker exec -u node "$name" mkdir -p /workspace/personal/files /workspace/personal/documents
 done
 while read -r name;do

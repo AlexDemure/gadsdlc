@@ -2,7 +2,7 @@
 # GitLab sends event JSON on stdin. Persist only the numeric project ID.
 set -eu
 id=$(/opt/gitlab/embedded/bin/ruby -rjson -e '
-  event = JSON.parse(STDIN.read)
+  event = JSON.parse(STDIN.read.force_encoding("UTF-8"))
   case event["event_name"]
   when "push", "project_create", "project_rename", "project_transfer", "project_destroy", "project_update", "project_archive", "project_unarchive"
     puts event["project_id"] || event.dig("project","id")

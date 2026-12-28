@@ -57,6 +57,17 @@ checkout_source() {
   echo "$path" >"$state/$id"
 }
 export -f checkout_source
+# Trust only the root-owned checkout paths, never a global safe.directory wildcard.
+git_directories() {
+  {
+    echo '[safe]'
+    for f in "$state"/[0-9]*;do
+      [[ -f $f ]] || continue
+      printf '  directory = /workspace/gitlab/%s\n' "$(<"$f")"
+    done
+  } >"$tmp/gitconfig"
+  mv -T "$tmp/gitconfig" "$root/.gitconfig"
+}
 if [[ ${1:-} == events ]];then
   queue=$(<.site/source-queue)
   for marker in "$queue"/*;do
@@ -78,6 +89,7 @@ if [[ ${1:-} == events ]];then
       unlink "$state/$id"
     fi
   done
+  git_directories
   exit
 fi
 while read -r group;do
@@ -92,5 +104,6 @@ while read -r group;do
 done < <(jq -r '.groups[]' "$cfg")
 sort -u "$tmp/paths" >"$tmp/list"
 xargs -r -P 4 -n 2 bash -c 'checkout_source "$1" "$2" initial' _ <"$tmp/list"
+git_directories
 chmod 755 "$root"
 echo "GitLab $(wc -l <"$tmp/list")"

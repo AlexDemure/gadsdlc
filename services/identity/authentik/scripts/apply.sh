@@ -26,7 +26,11 @@ while read -r user; do
     jq '{username:.login,email,name,type:"internal",is_active:true}' <<<"$user"|ak core/users/ -H "Content-Type: application/json" -d @- |jq -c '[.]' >"$tmp/new"
     record=$(cat "$tmp/new")
     pk=$(jq -er '.[0].pk' "$tmp/new")
-    openssl rand -hex 18 >".site/passwords/$login"
+    if [[ ${1:-} == --local ]] && jq -e '.email == (.login + "@example.invalid") and (.login | IN("manager","developer","tester","designer"))' <<<"$user" >/dev/null; then
+      printf "%s\n" "$login" >".site/passwords/$login"
+    else
+      openssl rand -hex 18 >".site/passwords/$login"
+    fi
     jq -nc --rawfile p ".site/passwords/$login" '{password:($p|rtrimstr("\n"))}' |
       ak "core/users/$pk/set_password/" -X POST -H 'Content-Type: application/json' --data-binary @- >/dev/null
   fi

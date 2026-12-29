@@ -13,3 +13,4 @@ __pycache__/
 /workspace/sessions/
 .happier/
 .codex/sessions/
+/.recovery/

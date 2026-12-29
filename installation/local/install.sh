@@ -12,6 +12,7 @@ while read -r owner; do
   [[ -z $owner || $owner == "$PWD" ]] ||
     { echo "Проект $project уже принадлежит каталогу $owner" >&2; exit 1; }
 done <<<"$owners"
+./installation/local/snapshot.sh restore
 if [[ ! -e .site/local.env ]];then
   [[ ! -e .volumes ]] || exit 1
   {

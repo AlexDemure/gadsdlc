@@ -33,14 +33,22 @@ build=$(sha256sum "$root/Dockerfile" |cut -d" " -f1)
 if [[ $(docker image inspect "$project-agent" -f '{{index .Config.Labels "gad.build"}}' 2>/dev/null || true) != "$build" ]];then
   docker build -q --label "gad.build=$build" -t "$project-agent" "$root"
 fi
+accounts=$(coder_api "users?limit=500" </dev/null)
 inventory=$(coder_api 'workspaces?limit=500' </dev/null)
-declare -A enabled=()
+declare -A enabled=() checked=()
 for profile in .site/profiles/*/*; do
   [[ -f $profile/AGENTS.md ]] || continue
   login=$(basename "$(dirname "$profile")")
   mode=$(basename "$profile")
   name=$project-agent-$login-$mode
   enabled[$name]=1
+  if [[ ! -v checked[$login] ]];then
+    account=$(jq -ce --arg login "$login" '.users[]|select(.username==$login and .login_type=="oidc" and .status!="suspended")' <<<"$accounts")
+    if [[ $(jq -r .status <<<"$account") == dormant ]];then
+      coder_api "users/$(jq -er .id <<<"$account")/status/activate" -X PUT </dev/null >/dev/null
+    fi
+    checked[$login]=1
+  fi
   if ! jq -e --arg u "$login" --arg m "$mode" 'any(.workspaces[]?;.owner_name==$u and .name==$m)' <<<"$inventory" >/dev/null;then
     cli create "$login/$mode" --template workspace -y --no-wait
   fi
@@ -104,3 +112,18 @@ done
 while read -r name;do
   if [[ -n $name && ! -v enabled[$name] ]];then docker stop "$name" >/dev/null;fi
 done < <(docker ps --filter "label=gad.project=$project" --format '{{.Names}}')
+
+# A running container can still receive HTTP 401 from Coder.
+for profile in .site/profiles/*/*;do
+  [[ -f $profile/AGENTS.md ]] || continue
+  login=$(basename "$(dirname "$profile")")
+  mode=$(basename "$profile")
+  for attempt in {1..45};do
+    if coder_api "users/$login/workspace/$mode" </dev/null |
+      jq -e 'any(.latest_build.resources[]?.agents[]?; .status=="connected")' >/dev/null;then
+      break
+    fi
+    if [[ $attempt == 45 ]];then echo "Coder не подтвердил подключение $login/$mode" >&2;exit 1;fi
+    sleep 2
+  done
+done

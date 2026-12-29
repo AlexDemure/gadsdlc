@@ -14,8 +14,11 @@ for i in {1..100}; do
   sleep 2
 done
 # Kaneo 2.53.0. Only link accounts to the immutable subject emitted by Authentik.
-db -v board="$board" -v members="$members" >.site/kaneo.tmp <<'SQL'
+result=$(mktemp .site/kaneo.XXXXXXXX)
+trap 'unlink "$result"' EXIT
+db -v board="$board" -v members="$members" >"$result" <<'SQL'
 BEGIN;
+SELECT pg_advisory_xact_lock(hashtext('workspace.kaneo')) \g /dev/null
 CREATE TEMP TABLE people ON COMMIT DROP AS SELECT * FROM jsonb_to_recordset(:'members'::jsonb) AS u(username text,email text,name text,uid text);
 CREATE TEMP TABLE setup ON COMMIT DROP AS SELECT :'board'::jsonb AS b;
 DO $$
@@ -25,7 +28,7 @@ DECLARE
 BEGIN
   SELECT id INTO STRICT w FROM workspace WHERE slug=cfg->>'slug';
 EXCEPTION WHEN no_data_found THEN
-  INSERT INTO workspace(id,name,slug,created_at) VALUES(gen_random_uuid(),cfg->>'workspace',cfg->>'slug',now());
+  INSERT INTO workspace(id,name,slug,created_at) VALUES(coalesce(cfg->>'workspaceId',gen_random_uuid()::text),cfg->>'workspace' ,cfg->>'slug',now());
 END $$;
 DO $$
 DECLARE
@@ -33,6 +36,9 @@ DECLARE
   w text; p text; u text; person record; col record;
 BEGIN
   SELECT id INTO STRICT w FROM workspace WHERE slug=cfg->>'slug' AND archived_at IS NULL;
+  IF w IS DISTINCT FROM coalesce(cfg->>'workspaceId',w) THEN
+    RAISE EXCEPTION 'Workspace ID mismatch';
+  END IF;
   FOR person IN SELECT * FROM people LOOP
     SELECT a.user_id INTO u FROM account a JOIN "user" usr ON usr.id=a.user_id WHERE a.provider_id='custom' AND a.account_id=person.uid AND usr.email=person.email;
     IF u IS NULL THEN
@@ -49,7 +55,10 @@ BEGIN
   END LOOP;
   SELECT id INTO p FROM project WHERE workspace_id=w AND slug=cfg->>'code';
   IF p IS NULL THEN
-    INSERT INTO project(id,workspace_id,name,slug) VALUES(gen_random_uuid(),w,cfg->>'project',cfg->>'code') RETURNING id INTO p;
+    INSERT INTO project(id,workspace_id,name,slug) VALUES(coalesce(cfg->>'projectId',gen_random_uuid()::text),w,cfg->>'project' ,cfg->>'code') RETURNING id INTO p;
+  END IF;
+  IF p IS DISTINCT FROM coalesce(cfg->>'projectId',p) OR EXISTS(SELECT FROM project WHERE id=p AND archived_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'Project ID mismatch or archived';
   END IF;
   INSERT INTO label(id,workspace_id,name,color)
   SELECT gen_random_uuid(),w,tag,'#4263eb' FROM jsonb_array_elements_text(cfg->'labels') AS labels(tag)
@@ -63,5 +72,6 @@ END $$;
 SELECT json_build_object('workspaceId',w.id,'projectId',p.id) FROM workspace w JOIN project p ON p.workspace_id=w.id CROSS JOIN setup WHERE w.slug=b->>'slug' AND p.slug=b->>'code' AND p.archived_at IS NULL;
 COMMIT;
 SQL
-jq -es 'length==1 and .[0].projectId!=null' .site/kaneo.tmp >/dev/null
-mv .site/kaneo.tmp .site/kaneo.json
+jq -es 'length==1 and .[0].projectId!=null' "$result" >/dev/null
+mv "$result" .site/kaneo.json
+trap - EXIT

@@ -32,8 +32,8 @@ if [[ ! -f app/.ready ]];then
   echo '243af8042059acc5736156e3d58d0f548635865e942806effd865109112cfb5c  cli.tgz' | sha256sum -c -
   mkdir -p app
   chmod 755 app
-  (umask 022; tar --no-same-owner xzf cli.tgz -C app)
-  docker run --rm -v "$PWD/app:/app" -w /app node@sha256:33e98153370617144233984251c9a2cb01784ecedc8dad02f5f79c68ad6c247c npm ci --ignore-scripts --omit=dev --workspace @memmy/memory --no-audit --no-fund >install.log 2>&1 || { tail -4 install.log;exit 1; }
+  (umask 022; tar --no-same-owner -xzf cli.tgz -C app)
+  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/app:/app" -w /app node@sha256:33e98153370617144233984251c9a2cb01784ecedc8dad02f5f79c68ad6c247c npm ci --ignore-scripts --omit=dev --workspace @memmy/memory --no-audit --no-fund >install.log 2>&1 || { tail -4 install.log;exit 1; }
   chmod -R a+rX app
   touch app/.ready
 fi

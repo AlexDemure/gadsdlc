@@ -128,7 +128,7 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 
 | Команда | Результат |
 | --- | --- |
-| `./install.sh` | Установка или применение изменений |
+| `./install.sh` | Установка или применение изменений из текущего каталога |
 | `./install.sh --check` | Проверка конфигурации Compose после установки |
 | `./install.sh --status` | Состояние контейнеров основного стека |
 | `./install.sh --stop` | Остановка с сохранением данных |

@@ -62,7 +62,11 @@ for route in "${!routes[@]}";do
     else
       printf '%s\n' "$config" >>"$dest/topics.next"
     fi
-    printf '%s:%s\n' "$route" "$(awk '{print $6}' "$cred"|openssl passwd -apr1 -stdin)" > "$dest/$key.auth"
+    auth=$dest/auth/notify/$key
+    salt=
+    if [[ -s $auth ]]; then salt=$(cut -d'$' -f3 "$auth"); fi
+    if [[ ! $salt =~ ^[./A-Za-z0-9]{8}$ ]]; then salt=$(openssl rand -hex 4); fi
+    printf '%s:%s\n' "$route" "$(awk '{print $6}' "$cred"|openssl passwd -apr1 -salt "$salt" -stdin)" > "$dest/$key.auth"
     mv "$dest/$key.auth" "$dest/auth/notify/$key"
   done
 done
@@ -76,4 +80,7 @@ done
 mv "$dest/topics.next" "$dest/auth/topics.conf"
 if [[ -z ${chats[*]:-} ]];then "${compose[@]}" stop;exit 0;fi
 ./services/communication/apprise/scripts/mcp.sh
-"${compose[@]}" up -d --force-recreate --wait --wait-timeout 75
+export DELIVERY_REVISION
+DELIVERY_REVISION=$(sha256sum "$service/configuration/"{agent.conf,delivery.conf,card.json} \
+  "$dest/auth/topics.conf" "$dest/auth/notify/"* "$dest/config/"*.yml | sha256sum | cut -d' ' -f1)
+"${compose[@]}" up -d --wait --wait-timeout 75

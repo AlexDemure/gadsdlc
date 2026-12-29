@@ -16,7 +16,20 @@ for file in factories/**/configuration/access.json; do
     ln -s instructions.md "$dest/AGENTS.md"
   done < <(jq -r --slurpfile users configuration/users.json '.[] as $login|$users[0][]|select(.active and .login==$login)|.login' "$file")
 done
-# This directory contains generated instructions only.
-if [[ -d .site/profiles ]]; then mv .site/profiles "$next.previous"; fi
-mv "$next" .site/profiles
-if [[ -d $next.previous ]]; then rm -rf -- "$next.previous"; fi
+# Keep the mounted directories of unchanged agents, including their inodes.
+shopt -s nullglob
+mkdir -p .site/profiles "$next/.previous"
+for current in .site/profiles/*/*; do
+  relative=${current#.site/profiles/}
+  if [[ -d $next/$relative ]] && diff -qr --no-dereference "$current" "$next/$relative" >/dev/null; then
+    continue
+  fi
+  mkdir -p "$next/.previous/${relative%/*}"
+  mv "$current" "$next/.previous/$relative"
+done
+for generated in "$next"/*/*; do
+  relative=${generated#"$next"/}
+  [[ ! -d .site/profiles/$relative ]] || continue
+  mkdir -p ".site/profiles/${relative%/*}"
+  mv "$generated" ".site/profiles/$relative"
+done

@@ -5,7 +5,13 @@ cd "$(dirname "$(realpath "$0")")/../.."
 [[ ! -e .site/existing && ! -e .site/env && "$PWD" != /srv/workspace ]] || exit 1
 mkdir -p .site
 exec 9>.site/installation.lock
-flock -n 9
+flock -n 9 || { echo "Установка уже выполняется" >&2; exit 1; }
+project=${COMPOSE_PROJECT_NAME:-gadsdlc}
+owners=$(docker ps -a --filter "label=com.docker.compose.project=$project" --format '{{.Label "com.docker.compose.project.working_dir"}}')
+while read -r owner; do
+  [[ -z $owner || $owner == "$PWD" ]] ||
+    { echo "Проект $project уже принадлежит каталогу $owner" >&2; exit 1; }
+done <<<"$owners"
 if [[ ! -e .site/local.env ]];then
   [[ ! -e .volumes ]] || exit 1
   {

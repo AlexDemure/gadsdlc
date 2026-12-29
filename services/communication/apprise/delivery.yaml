@@ -1,5 +1,7 @@
 services:
   agent-delivery:
+    labels:
+      workspace.delivery.revision: "${DELIVERY_REVISION:-unconfigured}"
     env_file: [./.site/proxy.env]
     image: caronc/apprise@sha256:f45f635d939ec647b5f99a410020ee8fc17eea122290137072d3b5825af0703f
     restart: unless-stopped

@@ -71,11 +71,16 @@ git_directories() {
   mv -T "$tmp/gitconfig" "$root/.gitconfig"
 }
 if [[ ${1:-} == events ]];then
+  # Batch bursts of pushes and stay below the systemd start limit.
+  sleep 3
+  pending=
+  trap 'if [[ -n $pending ]];then touch "$pending";fi; rm -r -- "$tmp"' EXIT
   queue=$(<.site/source-queue)
   for marker in "$queue"/*;do
     [[ -f $marker ]] || continue
     id=${marker##*/}
     [[ $id =~ ^[0-9]+$ ]] || continue
+    pending=$marker
     unlink "$marker"
     status=$(curl -sS --max-time 60 --config <(printf 'header = "Authorization: Bearer %s"\n' "$token") -o "$tmp/info" -w '%{http_code}' "$base/api/v4/projects/$id")
     case "$status" in
@@ -90,6 +95,7 @@ if [[ ${1:-} == events ]];then
       if [[ -d $root/$old/.git ]];then mv -T "$root/$old" "$state/retired-$id-$(date +%s%N)";fi
       unlink "$state/$id"
     fi
+    pending=
   done
   git_directories
   exit

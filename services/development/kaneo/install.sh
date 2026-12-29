@@ -64,6 +64,13 @@ BEGIN
   SELECT gen_random_uuid(),w,tag,'#4263eb' FROM jsonb_array_elements_text(cfg->'labels') AS labels(tag)
   WHERE NOT EXISTS(SELECT FROM label WHERE workspace_id=w AND name=tag AND task_id IS NULL);
   FOR col IN SELECT * FROM jsonb_array_elements(cfg->'columns') WITH ORDINALITY LOOP
+    IF col.value->>1='e2e' AND NOT EXISTS(SELECT FROM "column" WHERE project_id=p AND slug='e2e') THEN
+      UPDATE "column" SET name=col.value->>0, slug='e2e'
+        WHERE project_id=p AND slug='release';
+      IF FOUND THEN
+        UPDATE task SET status='e2e' WHERE project_id=p AND status='release';
+      END IF;
+    END IF;
     IF NOT EXISTS(SELECT FROM "column" WHERE project_id=p AND slug=col.value->>1) THEN
       INSERT INTO "column"(id,project_id,name,slug,color,position,is_final) VALUES(gen_random_uuid(),p,col.value->>0,col.value->>1,col.value->>2,col.ordinality-1,col.value->>1='done');
     END IF;

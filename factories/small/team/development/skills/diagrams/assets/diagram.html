@@ -235,7 +235,7 @@
 <img class="logo11" alt="">
 </b>Playwright</div>
 </div>
-<div id="detail">GitLab хранит версии проекта и релизы</div>
+<div id="detail">GitLab хранит версии проекта и MR</div>
 </div>
 <article class="person p0" id="p0" style="--c: #6be7d2;">
 <div class="top">
@@ -464,7 +464,7 @@
 <div class="unit inline" style="left:1040px;top:208px;width:364px;height:112px;--c:#c69afe">
 <img class="logo7" alt="">
 <div>
-<div class="tt">GitLab</div>Код, MR и релизы</div>
+<div class="tt">GitLab</div>Код, MR и CI</div>
 </div>
 <div class="unit inline" style="left:1040px;top:346px;width:364px;height:112px;--c:#c69afe">
 <img class="logo8" alt="">
@@ -486,7 +486,7 @@
 <section id="workflow">
 <header>
 <div class="mark">
-<span>04</span>Разработка и выпуск релиза</div>
+<span>04</span>Разработка и проверка</div>
 <div style="opacity:.65;display:flex;align-items:center;width:34px">
 <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
 <rect width="44" height="44" rx="13" fill="#79edda">
@@ -544,13 +544,13 @@
 <div class="unit" style="left:1007px;top:35px;width:397px;height:208px;--c:#72baff">
 <div class="tt">
 <small>03</small>Разработка<span class="place"><img class="logo7" alt="">GitLab</span></div>
-<div>Разработчик вносит изменения и проверяет целевые сценарии.</div>
+<div>Каждый проверяет свою часть. Тесты обновляют по необходимости.</div>
 <div class="result"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 2h9l5 5v13H3z M12 2v6h5 M6 12h8 M6 16h6"/></svg>MR и результаты проверок</div>
 </div>
 <div class="unit" style="left:1007px;top:381px;width:397px;height:208px;--c:#ffc678">
 <div class="tt">
 <small>04</small>Ревью<span class="place"><img class="logo7" alt="">GitLab</span></div>
-<div>Ревьюер сверяет код с требованиями и фиксирует выводы в MR.</div>
+<div>Ревьюер проверяет всю историю и даёт заключение по каждой задаче.</div>
 <div class="result"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 2h9l5 5v13H3z M12 2v6h5 M6 12h8 M6 16h6"/></svg>Заключение по SHA</div>
 </div>
 <div class="unit" style="left:521px;top:381px;width:398px;height:208px;--c:#c69afe">
@@ -561,16 +561,16 @@
 </div>
 <div class="unit" style="left:36px;top:381px;width:397px;height:208px;--c:#70ebda">
 <div class="tt">
-<small>06</small>Релиз<span class="place"><img class="logo7" alt="">GitLab</span></div>
-<div>Агент согласует описание принятых изменений и публикует релиз.</div>
-<div class="result"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 2h9l5 5v13H3z M12 2v6h5 M6 12h8 M6 16h6"/></svg>Запись в GitLab Release</div>
+<small>06</small>Проверка<span class="place">E2E</span></div>
+<div>Сервис E2E проверяет функцию на поставленной версии стенда.</div>
+<div class="result"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 2h9l5 5v13H3z M12 2v6h5 M6 12h8 M6 16h6"/></svg>Отчёт E2E в истории</div>
 </div>
 <div class="flag" style="top:291px;left:915px;color:#ffc678">Исправления</div>
 <div class="flag" style="top:291px;left:78px;color:#c69afe">Новый коммит после ревью требует повторной проверки.</div>
 </div>
 <footer>
 <strong>Уведомления</strong>
-<span>Сервис уведомлений получает текст из опубликованного релиза и передаёт его подписчикам без изменений.</span>
+<span>После успешной проверки агент закрывает историю и отправляет итоговую сводку со ссылкой на отчёт.</span>
 </footer>
 </section>
 

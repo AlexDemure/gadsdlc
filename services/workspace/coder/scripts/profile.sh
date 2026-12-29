@@ -5,6 +5,10 @@ umask 022
 src=$1
 dest=$2
 mkdir -p "$dest/skills"
+if [[ -f $src/templates/e2e.md ]]; then
+  rm -f "$dest/skills/release/SKILL.md" "$dest/guides/release.md"
+  if [[ -d $dest/skills/release ]]; then rmdir --ignore-fail-on-non-empty "$dest/skills/release"; fi
+fi
 mkdir -p "$dest/guides"
 if [[ $src == */cowork ]]; then
   install -Dm644 "$src/roles/member.md" "$dest/guides/member.md"

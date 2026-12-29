@@ -34,7 +34,7 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 
 | Участник | Логин | Пароль | Область работы |
 | --- | --- | --- | --- |
-| Менеджер | `manager` | `manager` | Требования, приёмка и выпуск |
+| Менеджер | `manager` | `manager` | Требования и приёмка |
 | Разработчик | `developer` | `developer` | Проектирование, сервер и интерфейс |
 | Тестировщик | `tester` | `tester` | Проверки и ревью |
 | Дизайнер | `designer` | `designer` | Макеты и прототипы |
@@ -66,7 +66,7 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 | `configuration/connections/notifications.json` | Получатель событий | Имя маршрута, имя файла с токеном и ID группы |
 | `tools/*.md` | Правила работы с сервисом | Какие карточки, файлы и ссылки читать или менять. В `kaneo.md` описаны статусы, назначения и архив |
 | `standards/acceptance.md` | Приёмка | Что подтверждает готовность этапа и чьё решение требуется |
-| `templates/` | Формат результата | `wiki-page.md` задаёт структуру страницы, `wiki-example.md` показывает заполнение, `release.md` задаёт описание выпуска |
+| `templates/` | Формат результата | `wiki-page.md` задаёт структуру страницы, `wiki-example.md` показывает заполнение, `e2e.md` задаёт формат отчёта проверки |
 
 | Каталог режима | Назначение |
 | --- | --- |

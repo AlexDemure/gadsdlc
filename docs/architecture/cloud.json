@@ -97,7 +97,7 @@
       "id": "git",
       "type": "database",
       "label": "GitLab",
-      "sublabel": "Git · MR · Releases",
+      "sublabel": "Git, MR, CI",
       "pos": [
         1010,
         235
@@ -172,10 +172,10 @@
       "toSide": "left"
     },
     {
-      "id": "git-notify",
-      "from": "git",
+      "id": "tools-notify",
+      "from": "tools",
       "to": "notify",
-      "label": "Poll releases",
+      "label": "Story events",
       "fromSide": "bottom",
       "toSide": "top"
     }

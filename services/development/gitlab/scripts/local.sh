@@ -52,10 +52,10 @@ if jq -e 'index("small-team/fieldnotes") != null' configuration/projects.json >/
   if jq -e 'map(.path)==["README.md"]' <<<"$tree" >/dev/null &&
      api "$project/repository/commits/$head" | jq -e '.parent_ids==[] and .title=="Initial commit"' >/dev/null; then
     factory=factories/small/team/development
-    jq -n --rawfile scenario "$factory/README.md" --rawfile release "$factory/templates/release.md" \
-      '{branch:"main",commit_message:"Add Fieldnotes exercise and release template",actions:[
+    jq -n --rawfile scenario "$factory/README.md" --rawfile evidence "$factory/templates/e2e.md" \
+      '{branch:"main",commit_message:"Add Fieldnotes exercise and E2E report template",actions:[
         {action:"create",file_path:"docs/story.md",content:($scenario|split("## Пример FN-1")[1]|"# FN-1"+.)},
-        {action:"create",file_path:"docs/release.md",content:$release}]}' |
+        {action:"create",file_path:"docs/e2e.md",content:$evidence}]}' |
       api "$project/repository/commits" -H 'Content-Type: application/json' --data-binary @- >/dev/null
   fi
 fi

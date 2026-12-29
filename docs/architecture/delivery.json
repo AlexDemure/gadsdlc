@@ -34,7 +34,7 @@
       "label": "GitLab",
       "id": "gitlab",
       "type": "database",
-      "sublabel": "MR + Release"
+      "sublabel": "MR + CI"
     },
     {
       "label": "Notifications",
@@ -152,28 +152,28 @@
     {
       "from": "team",
       "to": "agent",
-      "label": "Approve text",
+      "label": "Request E2E",
       "variant": "default",
       "y": 809
     },
     {
       "from": "agent",
       "to": "gitlab",
-      "label": "Publish release",
+      "label": "Check deployed SHA",
       "variant": "default",
       "y": 852
     },
     {
-      "from": "delivery",
-      "to": "gitlab",
-      "label": "Poll releases",
+      "from": "agent",
+      "to": "kaneo",
+      "label": "Attach E2E report",
       "variant": "default",
       "y": 895
     },
     {
-      "from": "gitlab",
+      "from": "agent",
       "to": "delivery",
-      "label": "Approved text",
+      "label": "Story summary",
       "variant": "return",
       "y": 938
     }

@@ -71,7 +71,7 @@
       "type": "paragraph",
       "text": {
         "type": "url",
-        "text": "Открыть выпуск в GitLab →",
+        "text": "Открыть подтверждение →",
         "url": "{{sourceurl}}"
       }
     }

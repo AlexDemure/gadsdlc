@@ -69,6 +69,14 @@ for profile in .site/profiles/*/*; do
   mkdir -p "$file"
   coder_api "workspacebuilds/$id/state" </dev/null |jq -er '.resources[]|select(.type=="coder_agent")|.instances[0].attributes.token|select(length>0)' >"$file/token"
   args=(--mount "type=bind,src=$PWD/.site/checkout,dst=/workspace/gitlab,readonly")
+  if [[ $mode == development-* ]];then
+    team=$PWD/.site/knowledge/$mode
+    mkdir -p "$team"
+    if [[ $(stat -c %u "$team") != 1000 ]];then
+      docker run --rm --network none --user 0:0 --entrypoint chown -v "$team:/knowledge" "$project-agent" 1000:1000 /knowledge
+    fi
+    args+=(--mount "type=bind,src=$team,dst=/workspace/team/knowledge")
+  fi
   if jq -e --arg login "$login" ".enabled and (.users | index(\$login)!=null)" configuration/corporate.json >/dev/null;then
     args+=(-v "$PWD/.site/vpn/$login/vpn.curl:/home/node/.config/workspace/vpn.curl:ro")
   fi
@@ -89,7 +97,6 @@ for profile in .site/profiles/*/*; do
     [[ $(docker inspect "$name" -f '{{index .Config.Labels "gad.project"}}') == "$project" ]]
     if [[ $(docker inspect "$name" -f '{{index .Config.Labels "gad.revision"}}') == "$stamp" ]];then
       docker start "$name" >/dev/null
-      services/ai/memmy/install.sh "$name" "$login"
       continue
     fi
     docker stop "$name" >/dev/null
@@ -106,8 +113,7 @@ for profile in .site/profiles/*/*; do
   if [[ $mode != cowork ]];then
     docker exec -u node "$name" sh -ec 'git config --global --get-all include.path 2>/dev/null | grep -Fxq /workspace/gitlab/.gitconfig || git config --global --add include.path /workspace/gitlab/.gitconfig'
   fi
-  docker exec -u node "$name" mkdir -p /workspace/personal/files /workspace/personal/documents
-  services/ai/memmy/install.sh "$name" "$login"
+  docker exec -u node "$name" mkdir -p /workspace/personal/knowledge /workspace/personal/files /workspace/personal/documents
 done
 while read -r name;do
   if [[ -n $name && ! -v enabled[$name] ]];then docker stop "$name" >/dev/null;fi

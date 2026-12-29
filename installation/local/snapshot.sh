@@ -62,7 +62,6 @@ owners=$(docker ps -a --filter "label=com.docker.compose.project=$project" --for
 command -v gpg >/dev/null
 docker image inspect "$image" >/dev/null
 export COMPOSE_PROJECT_NAME=$project
-docker ps --filter "name=^/memmy-$project-agent-" -q |xargs -r docker stop >/dev/null
 docker ps --filter "label=gad.project=$project" -q |xargs -r docker stop >/dev/null
 docker compose --env-file .site/local.env -f docker-compose.yaml stop -t 90
 [[ -z $(docker ps --filter "label=com.docker.compose.project=$project" -q) ]]

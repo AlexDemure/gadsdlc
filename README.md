@@ -29,7 +29,7 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 | 2 | [Workspace](http://workspace.gad.localhost:59089/) | Введите логин и пароль в Authentik. Откроется панель приложений |
 | 3 | [GitLab](http://gitlab.gad.localhost:59080/users/sign_in) | Выберите Authentik и откройте проект `small-team/fieldnotes` |
 | 4 | [Kaneo](http://kaneo.gad.localhost:59085/) | Continue with SSO, затем Small Team и Fieldnotes |
-| 5 | [Coder](http://coder.gad.localhost:59081/workspaces) | OpenID Connect, затем cowork или development-small-team. В терминале запустите `codex` или `opencode` |
+| 5 | [Coder](http://coder.gad.localhost:59081/workspaces) | OpenID Connect, затем cowork или fieldnotes-development. В терминале запустите `codex` или `opencode` |
 | 6 | [MCPHub](http://hub.gad.localhost:59086/) | Continue with OIDC. Разрешения внешних подключений выдаёт владелец учётной записи |
 
 | Участник | Логин | Пароль | Область работы |
@@ -52,26 +52,18 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 | [CLIProxyAPI](http://cliproxy.gad.localhost:59088/management.html) | Провайдеры моделей | Оператор копирует ключ на карточке CLIProxyAPI в Workspace и вставляет в Management Key |
 | [Apprise](http://apprise.gad.localhost:59087/cfg) | Настройка уведомлений | Доступ оператора через Authentik |
 
-## Как устроены инструкции
+## Режимы
 
+Для сборки нужны Python 3.11 или новее и PyYAML 6. Установите их в среду запуска установщика.
 
-| Где менять внутри режима | Для чего | Что указать |
-| --- | --- | --- |
-| `AGENTS.md` | Порядок работы | Как распознать запрос, с чего начать, когда остановиться и что передать следующему исполнителю |
-| `configuration/access.json` | Доступ к режиму | Логины активных участников. Один сотрудник может работать в обоих режимах |
-| `roles/*.md` | Обязанности роли | Какие материалы прочитать, что проверить и какой результат оставить. В Cowork действует `member.md` |
-| `skills/<имя>/SKILL.md` | Действия агента | Когда применять навык, какие данные собрать, как проверить результат. Например, `interview` применяется при старте сбора требований |
-| `configuration/team.json` | Назначение задач | В Development задайте `login`, метки Kaneo в `tags` и подтверждённый Telegram username без знака @ в `telegram` |
-| `configuration/connections/project.json` | Границы проекта | Репозиторий и ветка GitLab, раздел Wiki и библиотека Seafile. ID Kaneo подставляет установщик |
-| `configuration/connections/notifications.json` | Получатель событий | Имя маршрута, имя файла с токеном и ID группы |
-| `tools/*.md` | Правила работы с сервисом | Какие карточки, файлы и ссылки читать или менять. В `kaneo.md` описаны статусы, назначения и архив |
-| `standards/acceptance.md` | Приёмка | Что подтверждает готовность этапа и чьё решение требуется |
-| `templates/` | Формат результата | `wiki-page.md` задаёт структуру страницы, `wiki-example.md` показывает заполнение, `e2e.md` задаёт формат отчёта проверки |
+| Файл | Назначение |
+|---|---|
+| [cowork.yaml](factories/cowork.yaml) | Личные поручения |
+| [fieldnotes/development.yaml](factories/fieldnotes/development.yaml) | Учебный проект Fieldnotes |
 
-| Каталог режима | Назначение |
-| --- | --- |
-| `factories/cowork/` | Личные задачи |
-| `factories/small/team/development/` | Проект Fieldnotes |
+В файле режима задайте роли, участников и навыки. Для проекта там же укажите доски, команды, порядок работы, чек-листы, результаты и уведомления. Имя агента формируется из пути через дефис. Чтобы добавить проект, создайте `factories/<project>/<mode>.yaml` и укажите соответствующий id. Для запуска без проекта используйте `factories/<mode>.yaml`.
+
+Проверить назначения и собрать профили можно командой `services/workspace/coder/scripts/profiles.sh`. Установщик формирует персональные инструкции и команды Codex и OpenCode. Файлы в .site пересобираются автоматически. Храните секреты отдельно от правил.
 
 ### Команда и инфраструктура
 

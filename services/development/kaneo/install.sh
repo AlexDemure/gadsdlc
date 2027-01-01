@@ -2,8 +2,11 @@
 set -euo pipefail
 umask 077
 service=services/development/kaneo
-factory=factories/small/team/development
-board=$(jq -ce --slurpfile team "$factory/configuration/team.json" '.labels=([$team[0][].tags[]]|unique)' "$service/board.json")
+source installation/factories.sh
+shopt -s nullglob
+for spec in .site/modes/*/configuration/workspace.json;do
+factory=${spec%/configuration/workspace.json}
+while IFS= read -r board;do
 members=$(jq -cs --slurpfile users configuration/users.json --slurpfile access "$factory/configuration/access.json" '
   .[0] | map(. as $s | select(.username as $login|$access[0]|index($login)!=null) |
     . + {name:($users[0][] | select(.login==$s.username)|.name)})' .site/identities.json)
@@ -64,15 +67,8 @@ BEGIN
   SELECT gen_random_uuid(),w,tag,'#4263eb' FROM jsonb_array_elements_text(cfg->'labels') AS labels(tag)
   WHERE NOT EXISTS(SELECT FROM label WHERE workspace_id=w AND name=tag AND task_id IS NULL);
   FOR col IN SELECT * FROM jsonb_array_elements(cfg->'columns') WITH ORDINALITY LOOP
-    IF col.value->>1='e2e' AND NOT EXISTS(SELECT FROM "column" WHERE project_id=p AND slug='e2e') THEN
-      UPDATE "column" SET name=col.value->>0, slug='e2e'
-        WHERE project_id=p AND slug='release';
-      IF FOUND THEN
-        UPDATE task SET status='e2e' WHERE project_id=p AND status='release';
-      END IF;
-    END IF;
     IF NOT EXISTS(SELECT FROM "column" WHERE project_id=p AND slug=col.value->>1) THEN
-      INSERT INTO "column"(id,project_id,name,slug,color,position,is_final) VALUES(gen_random_uuid(),p,col.value->>0,col.value->>1,col.value->>2,col.ordinality-1,col.value->>1='done');
+      INSERT INTO "column"(id,project_id,name,slug,color,position,is_final) VALUES(gen_random_uuid(),p,col.value->>0,col.value->>1,col.value->>2,col.ordinality-1,(col.value->>3)::boolean);
     END IF;
   END LOOP;
 END $$;
@@ -82,3 +78,9 @@ SQL
 jq -es 'length==1 and .[0].projectId!=null' "$result" >/dev/null
 mv "$result" .site/kaneo.json
 trap - EXIT
+done < <(jq -c --slurpfile team "$factory/configuration/team.json" '
+ . as $w | .boards | to_entries[] | . as $b |
+ {workspace:$w.name, workspaceId:$w.id, slug:$w.id, owner:$w.owner, project:$b.value.name,
+  projectId:$b.value.id, code:$b.key, labels:([$team[0][].tags[]]|unique),
+  columns:[$b.value.columns[] as $col|[$w.columns[$col].title,$col,null,$w.columns[$col].final]]}' "$spec")
+done

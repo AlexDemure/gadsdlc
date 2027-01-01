@@ -384,7 +384,7 @@ async function start(){
  }
  const clients=section('clients','Клиенты','Подключение к рабочему месту'),row=node('div',null,'clientList');clients.append(row);
  for(const [key,name,type] of [['happier','Happier','Чат'],['orca','Orca','Терминал'],['code','VS Code','Редактор'],['cursor','Cursor','Редактор']]){
-  row.append(clientCard(key,name,type,downloads[key],key==="happier"?byHost.happier.url:byHost.coder.url,new URL(byHost.happier.url).origin,["coder ssh cowork","coder ssh development-small-team"],()=>{
+  row.append(clientCard(key,name,type,downloads[key],key==="happier"?byHost.happier.url:byHost.coder.url,new URL(byHost.happier.url).origin,["coder ssh cowork","coder ssh fieldnotes-development"],()=>{
    const dialog=node("dialog",null,"localHelp"),close=action("Закрыть",null,"error"),holder=node("div",null,"lessonView");
    close.onclick=()=>dialog.close();dialog.append(close,holder);$("directory").append(dialog);
    const choice=[...menu.querySelectorAll(".choice")].find(b=>b.textContent===name);choice.click();holder.append(...view.childNodes);

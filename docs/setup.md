@@ -21,7 +21,7 @@
 
 ## Рабочее место
 
-Установщик готовит .site/profiles/LOGIN/cowork и .site/profiles/LOGIN/development-small-team. Каждый профиль содержит AGENTS.md и набор навыков. Для Development дополнительно доступны справочники и привязка проекта. Каталог пересобирается при установке. Сохраняйте персональные данные отдельно.
+Установщик готовит .site/profiles/LOGIN/cowork и .site/profiles/LOGIN/fieldnotes-development. Каждый профиль содержит AGENTS.md и набор навыков. Для Development дополнительно доступны справочники и привязка проекта. Каталог пересобирается при установке. Сохраняйте персональные данные отдельно.
 
 Установщик создаёт шаблон Coder и отдельную среду на каждую пару сотрудника и режима. Доступ определяется файлами configuration/access.json внутри фабрик.
 
@@ -56,7 +56,7 @@ node "$ARCHIFY" render sequence docs/architecture/delivery.json /tmp/delivery.ht
 | --- | --- |
 | Добавить сотрудника или поставить active в false | [configuration/users.json](../configuration/users.json) |
 | Изменить проекты | [configuration/projects.json](../configuration/projects.json) |
-| Назначить режим | [Cowork](../factories/cowork/configuration/access.json) или [Development](../factories/small/team/development/configuration/access.json) |
+| Назначить режим | [Cowork](../factories/cowork.yaml) или [Development](../factories/fieldnotes/development.yaml) |
 | Настроить карточки портала | [webserver/configuration/links.json](../webserver/configuration/links.json) |
 | Изменить конкретный сервис | [services/](../services/) |
 | Настроить доставку материалов | [integrations/](../integrations/) |

@@ -61,7 +61,7 @@ group() {
 }
 group workspace-employees "$(jq -s 'map(.pk)' "$tmp/active")"
 everyone=$(jq -r .pk "$tmp/group")
-for file in factories/**/configuration/access.json; do
+for file in .site/modes/*/configuration/access.json; do
   group "factory-$(factory_name "$file")" "$(jq -s --slurpfile list "$file" 'map(select(.username as $u|$list[0]|index($u))|.pk)' "$tmp/active")"
 done
 jq -s . "$tmp/active" >.site/identities.tmp

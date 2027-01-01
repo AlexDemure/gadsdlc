@@ -69,7 +69,7 @@ for profile in .site/profiles/*/*; do
   mkdir -p "$file"
   coder_api "workspacebuilds/$id/state" </dev/null |jq -er '.resources[]|select(.type=="coder_agent")|.instances[0].attributes.token|select(length>0)' >"$file/token"
   args=(--mount "type=bind,src=$PWD/.site/checkout,dst=/workspace/gitlab,readonly")
-  if [[ $mode == development-* ]];then
+  if jq -e .knowledge "$profile/profile.json" >/dev/null;then
     team=$PWD/.site/knowledge/$mode
     mkdir -p "$team"
     if [[ $(stat -c %u "$team") != 1000 ]];then
@@ -110,7 +110,7 @@ for profile in .site/profiles/*/*; do
     -v "$PWD/$file/token:/run/secrets/coder:ro" -v "$PWD/$profile:/home/node/.agents:ro" \
     -v "$PWD/$profile/instructions.md:/workspace/AGENTS.md:ro" \
     "${args[@]}" "$project-agent" >/dev/null
-  if [[ $mode != cowork ]];then
+  if jq -e .worktrees "$profile/profile.json" >/dev/null;then
     docker exec -u node "$name" sh -ec 'git config --global --get-all include.path 2>/dev/null | grep -Fxq /workspace/gitlab/.gitconfig || git config --global --add include.path /workspace/gitlab/.gitconfig'
   fi
   docker exec -u node "$name" mkdir -p /workspace/personal/knowledge /workspace/personal/files /workspace/personal/documents

@@ -10,7 +10,8 @@ dest=$private/agents
 compose=(docker compose --project-directory . -p "${COMPOSE_PROJECT_NAME:-gadsdlc}-notify" -f "$service/delivery.yaml")
 "${compose[@]}" config --quiet
 declare -A routes=() chats=()
-for file in factories/**/configuration/connections/notifications.json;do
+source installation/factories.sh
+for file in .site/modes/*/configuration/routes/*/notifications.json;do
   route=$(jq -er '.route|select(test("^[a-z][a-z0-9-]*$"))' "$file")
   [[ ! -v routes[$route] ]]
   if jq -e 'has("recipient") and .recipient==null' "$file" >/dev/null;then

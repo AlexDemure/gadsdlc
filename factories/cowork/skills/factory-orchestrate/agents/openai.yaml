@@ -1,6 +1,0 @@
-interface:
-  display_name: "Factory · Codex → OpenCode"
-  short_description: "Делегировать работу Qwen и проверить результат"
-  default_prompt: "Используй $factory-orchestrate для передачи задачи OpenCode и проверки результата."
-policy:
-  allow_implicit_invocation: false

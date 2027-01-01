@@ -1,13 +1,5 @@
-# Stable Coder and Authentik names for factories/<client>/<product>/<mode>.
+# Run from the repository root before reading any assignments.
+python3 -B installation/modes/build.py || exit 1
 factory_name() {
-  local path=${1#factories/}
-  path=${path%/configuration/access.json}
-  if [[ $path =~ ^[a-z][a-z0-9-]*$ ]]; then
-    printf '%s\n' "$path"
-  elif [[ $path =~ ^([a-z][a-z0-9-]*)/([a-z][a-z0-9-]*)/([a-z][a-z0-9-]*)$ ]]; then
-    printf '%s-%s-%s\n' "${BASH_REMATCH[3]}" "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
-  else
-    echo "Неизвестный путь фабрики $1" >&2
-    return 1
-  fi
+  jq -er '.agent | select(test("^[a-z][a-z0-9-]*$"))' "${1%/*}/profile.json"
 }

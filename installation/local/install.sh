@@ -61,7 +61,8 @@ if [[ ! -s .site/apprise.htpasswd ]];then
 fi
 shopt -s globstar
 export HAPPIER_USERS
-HAPPIER_USERS=$(jq -cs --slurpfile people configuration/users.json 'add|unique|map(select(. as $id |any($people[0][];.active and .login==$id)))|select(length>0)' factories/**/configuration/access.json)
+source installation/factories.sh
+HAPPIER_USERS=$(jq -cs --slurpfile people configuration/users.json 'add|unique|map(select(. as $id |any($people[0][];.active and .login==$id)))|select(length>0)' .site/modes/*/configuration/access.json)
 ./installation/local/tools.sh
 ./services/ai/cliproxyapi/models.sh
 ./webserver/render.sh

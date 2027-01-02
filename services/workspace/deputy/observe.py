@@ -75,7 +75,7 @@ def call(*args, body=None):
     ).stdout
 
 
-def board(config):
+def board(config, binding=None):
     return json.loads(
         call(
             "docker",
@@ -88,6 +88,7 @@ def board(config):
             "-",
             config["project"],
             config["member"],
+            *([pack(binding).decode()] if binding else []),
             body=(HERE / "board.py").read_bytes(),
         )
     )

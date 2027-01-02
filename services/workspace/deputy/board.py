@@ -1,4 +1,4 @@
-"""Read only the board of the selected Development account via its existing MCP profile."""
+"""Read the assigned board. A bound result may append one receipt to its own task."""
 
 import json
 import sys
@@ -8,7 +8,7 @@ from pathlib import Path
 import tomllib
 
 
-def snapshot(project, member):
+def snapshot(project, member, binding=None):
     cfg = tomllib.loads((Path.home() / ".codex/config.toml").read_text())[
         "mcp_servers"
     ]["mcphub"]
@@ -57,8 +57,46 @@ def snapshot(project, member):
             raise ValueError("MCP")
         return json.loads(reply["content"][0]["text"])
 
-    if call("kaneo-whoami", 2)["id"] != member:
+    account = call("kaneo-whoami", 2)
+    if account["id"] != member:
         raise PermissionError("account")
+    if binding:
+        rule = json.loads(binding)
+        team = json.loads((Path.home() / ".agents/team.json").read_bytes())
+        person = next(p for p in team if p["email"] == account["email"])
+        if person["login"] != rule["login"] or rule["role"] not in person["roles"]:
+            raise PermissionError("role")
+        task = call("kaneo-get_task", 200, taskId=rule["task"])
+        links = call("kaneo-get_task_relations", 201, taskId=rule["task"])
+        if (
+            task["id"] != rule["task"]
+            or task["projectId"] != project
+            or task["assigneeId"] != member
+            or task["status"] != "in-progress"
+            or rule["path"] not in task["description"]
+            or rule["marker"] not in task["description"]
+            or not any(
+                r["sourceTaskId"] == rule["story"]
+                and r["targetTaskId"] == rule["task"]
+                and r["relationType"] == "subtask"
+                for r in links
+            )
+        ):
+            raise PermissionError("task")
+        if "receipt" in rule:
+            note = rule["receipt"]
+
+            def delivered():
+                return any(
+                    c["content"] == note
+                    for c in call("kaneo-list_task_comments", 202, taskId=rule["task"])
+                )
+
+            if not delivered() and rule["post"]:
+                call(
+                    "kaneo-create_task_comment", 203, taskId=rule["task"], content=note
+                )
+            return {"delivered": delivered()}
     data = {}
     for page in range(1, 101):
         reply = call(

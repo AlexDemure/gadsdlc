@@ -9,6 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
+import followup
 import observe
 import verification
 
@@ -99,6 +100,15 @@ def handle(grant, execution):
             return prev
         state = observe.main(grant, readonly=readonly)
         facts = totals(state)
+        if not readonly and (grant.parent / "followup.json").is_file():
+            state["followup"] = followup.tick(grant.parent, config, state, execution)
+            if state["followup"] not in (
+                "design_confirmed",
+                "submitted",
+                "executor_RUNNING",
+                "executor_CREATED",
+            ):
+                facts["attention"] += 1
         mark = observe.sha(observe.pack({k: v for k, v in state.items() if k != "at"}))
         changed = mark != prev.get("version")
         text = "Состояние не изменилось. Повторный анализ не требуется."
@@ -114,6 +124,7 @@ def handle(grant, execution):
             ok=True,
             execution=execution,
             version=mark,
+            followup=state.get("followup", "off"),
             **facts,
             model=next(k for k, v in MODELS.items() if v == harness),
             effort="high",

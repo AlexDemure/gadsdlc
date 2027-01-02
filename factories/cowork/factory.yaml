@@ -1,0 +1,12 @@
+schemaVersion: 0.2.0
+name: cowork
+description: Cowork
+repositories: []
+workerDefaults: {}
+x-workspace:
+  version: 1
+  triggers:
+    - manual
+  outputs:
+    - answer
+    - document

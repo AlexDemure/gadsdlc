@@ -56,7 +56,7 @@ node "$ARCHIFY" render sequence docs/architecture/delivery.json /tmp/delivery.ht
 | --- | --- |
 | Добавить сотрудника или поставить active в false | [configuration/users.json](../configuration/users.json) |
 | Изменить проекты | [configuration/projects.json](../configuration/projects.json) |
-| Назначить режим | [Cowork](../factories/cowork.yaml) или [Development](../factories/fieldnotes/development.yaml) |
+| Назначить режим | [Cowork](../factories/cowork/access/team.yaml) или [Development](../factories/development/fieldnotes/access/team.yaml) |
 | Настроить карточки портала | [webserver/configuration/links.json](../webserver/configuration/links.json) |
 | Изменить конкретный сервис | [services/](../services/) |
 | Настроить доставку материалов | [integrations/](../integrations/) |

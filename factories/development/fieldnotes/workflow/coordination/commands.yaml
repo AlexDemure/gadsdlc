@@ -1,0 +1,28 @@
+commands:
+  - intent: history
+    phrases:
+      - Создай историю
+      - Создай истории
+    skill: manager-create-history
+  - intent: task
+    phrases:
+      - Создай задачу
+    skill: manager-create-task
+  - intent: resume
+    phrases:
+      - Начни работу по задаче
+      - Возобнови работу по задаче
+  - intent: approve
+    phrases:
+      - Утверждаю план
+    requires:
+      - key
+      - version
+      - author
+      - date
+  - intent: return
+    phrases:
+      - Верни на доработку
+    requires:
+      - key
+      - reason

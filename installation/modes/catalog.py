@@ -1,7 +1,8 @@
-"""One YAML document per Workspace mode. No imports, includes or executable tags."""
+"""Read and validate Workspace factory trees without following links or YAML imports."""
 
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
@@ -200,31 +201,229 @@ def validate(mode):
     return mode
 
 
-def catalog(root=ROOT / "factories"):
-    result = {}
-    agents = set()
+@dataclass
+class Factory:
+    mode: dict
+    manifest: dict
+    workers: dict
+    namespace: str
 
-    for p in sorted(root.rglob("*.yaml")):
+
+class Tree:
+    """Only read files in the fixed factory layout, never paths supplied by YAML."""
+
+    def __init__(self, base, paths):
+        self.base = base
+        self.paths = paths
+        self.used = set()
+
+    def files(self, pattern):
+        return sorted(
+            p
+            for p in self.paths
+            if p.match(pattern) and len(p.parts) == len(pattern.split("/"))
+        )
+
+    def load(self, path, *keys):
+        path = Path(path)
+        require(path in self.paths, f"Нет файла {path}")
+        self.used.add(path)
         try:
-            path = p.relative_to(root).with_suffix("").parts
-            require(
-                p.resolve() == p.absolute()
-                and len(path) in (1, 2)
-                and all(NAME.fullmatch(k) for k in path),
-                "Путь режима",
+            data = yaml.load(
+                (self.base / path).read_text(encoding="utf-8"), Loader=Loader
             )
-            mode = validate(yaml.load(p.read_text(), Loader=Loader))
+            require(type(data) is dict, "Нужен объект YAML")
+            if keys:
+                require(data.keys() == set(keys), "Ожидаются поля " + ", ".join(keys))
+            return data
+        except (ValueError, TypeError, yaml.YAMLError) as exc:
+            raise ValueError(f"{path}: {exc}") from exc
+
+    def ordered(self, folder):
+        seen = set()
+        for path in self.files(folder + "/*.yaml"):
+            number, sep, key = path.stem.partition("-")
             require(
-                "-".join(path) == mode["id"] and mode["id"] not in agents,
-                "Имя файла или агента",
+                sep
+                and re.fullmatch("[0-9]{2}", number)
+                and number not in seen
+                and NAME.fullmatch(key),
+                f"Порядок раздела {path}",
             )
+            seen.add(number)
+            yield path, key.replace("-", "_")
+        require(seen, f"Нет разделов {folder}")
+
+    def project(self):
+        rules = {}
+        for path, key in self.ordered("workflow/rules"):
+            require(key not in rules, f"Повтор правила {key}")
+            rules[key] = self.load(path, key)[key]
             require(
-                ("workspace" in mode) == (len(path) == 2),
-                "Для проектного режима укажи пространство",
+                type(rules[key]) is str and rules[key].strip(), f"Пустое правило {key}"
             )
-            result[mode["id"]] = mode
-            agents.add(mode["id"])
-        except (ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError) as exc:
-            raise ValueError(f"{p.name}: {exc}") from exc
+        steps = {}
+        for path in self.files("workflow/*/*/plan.yaml"):
+            _, group, name, _ = path.parts
+            names([group])
+            names([name])
+            stage = self.load(path, "plan")
+            stage.update(self.load(path.with_name("todo.yaml"), "checklist"))
+            stage.update(self.load(path.with_name("artifacts.yaml"), "artifacts"))
+            steps.setdefault(group, {})[name] = stage
+        gitlab = {}
+        for path in self.files("integrations/source/gitlab/*.yaml"):
+            names([path.stem])
+            gitlab.update(self.load(path, path.stem))
+        telegram = Path("integrations/notifications/telegram")
+        notifications = self.load(telegram / "messages.yaml")
+        require("routes" not in notifications, "Маршруты задаются в routes.yaml")
+        notifications["routes"] = self.load(telegram / "routes.yaml")
+        require(gitlab, "Нет инструкций GitLab")
+        project = dict(
+            workspace=self.load("integrations/tracking/kaneo/workspace.yaml"),
+            process=self.load(
+                "workflow/coordination/process.yaml", "stages", "finished"
+            ),
+            workflows=self.load("workflow/routes.yaml"),
+            rules=rules,
+            stages=steps,
+            gitlab=gitlab,
+            notifications=notifications,
+            **self.load("workflow/coordination/commands.yaml", "commands"),
+        )
+        require(project["workflows"] and steps, "Нет маршрутов или этапов")
+        names(list(project["workflows"]))
+        customers = Path("workflow/customers/customers.yaml")
+        if customers in self.paths:
+            project["customers"] = self.load(customers)
+        return project
+
+    def factory(self, path):
+        manifest = self.load(
+            "factory.yaml",
+            "schemaVersion",
+            "name",
+            "description",
+            "workerDefaults",
+            "repositories",
+            "x-workspace",
+        )
+        require(manifest["schemaVersion"] == "0.2.0", "Версия Open Factory Spec")
+        require(
+            manifest["repositories"] == [] and manifest["workerDefaults"] == {},
+            "Репозитории и среду исполнения назначает Workspace",
+        )
+        require(
+            manifest["name"] == "-".join(reversed(path)),
+            "Имя агента не соответствует каталогу",
+        )
+        settings = manifest["x-workspace"]
+        require(
+            type(settings) is dict
+            and settings.keys() == {"version", "triggers", "outputs"},
+            "Проверь x-workspace",
+        )
+        roles, skills, workers = {}, {}, {}
+        for role_file in self.files("access/roles/*/role.yaml"):
+            role = role_file.parent.name
+            names([role])
+            item = self.load(role_file, "workerRole", "responsibilities")
+            require(
+                item["workerRole"]
+                in {
+                    "foreman",
+                    "triage",
+                    "spec",
+                    "implement",
+                    "review",
+                    "verify",
+                    "custom",
+                }
+                and item["responsibilities"].strip(),
+                str(role_file),
+            )
+            roles[role] = item["responsibilities"]
+            workers[role] = item["workerRole"]
+            for skill in self.files(f"access/roles/{role}/skills/*.yaml"):
+                value = self.load(skill)
+                require(
+                    skill.stem not in skills
+                    and value.keys() <= {"description", "instructions", "stage"},
+                    str(skill),
+                )
+                skills[skill.stem] = dict(role=role, **value)
+        require(
+            list(workers.values()).count("foreman") == 1,
+            "Нужна ровно одна роль foreman",
+        )
+        texts = [
+            self.load(p, "instructions")["instructions"]
+            for p, _ in self.ordered("workflow/instructions")
+        ]
+        require(
+            all(type(text) is str and text.strip() for text in texts),
+            "Пустая инструкция",
+        )
+        runtime = self.load("integrations/runtime/profile.yaml")
+        require(
+            "mcphub" not in runtime, "MCPHub задаётся в integrations/tools/mcphub.yaml"
+        )
+        runtime.update(self.load("integrations/tools/mcphub.yaml", "mcphub"))
+        spec = dict(
+            **settings,
+            id=manifest["name"],
+            title=manifest["description"],
+            team=self.load("access/team.yaml"),
+            roles=roles,
+            skills=skills,
+            instructions="\n\n".join(texts),
+            runtime=runtime,
+        )
+        if len(path) == 2:
+            spec.update(self.project())
+        extra = sorted(self.paths - self.used)
+        require(not extra, f"Неизвестные YAML {extra}")
+        return Factory(validate(spec), manifest, workers, "factory." + ".".join(path))
+
+
+def factories(root=ROOT / "factories"):
+    require(root.resolve() == root.absolute(), "Ссылка вместо каталога фабрик")
+    files = set()
+    pending = [root]
+    while pending:
+        for path in pending.pop().iterdir():
+            if path.name in {"knowledge", "sessions"}:
+                continue
+            require(not path.is_symlink(), f"Ссылка в фабрике {path}")
+            if path.is_dir():
+                pending.append(path)
+            elif path.suffix.lower() in {".yaml", ".yml"}:
+                require(path.is_file(), f"Ожидался файл {path}")
+                files.add(path.relative_to(root))
+    result = {}
+    for manifest in sorted(p for p in files if p.name == "factory.yaml"):
+        base = manifest.parent
+        path = base.parts
+        require(
+            len(path) in (1, 2) and all(NAME.fullmatch(k) for k in path),
+            f"Путь режима {base}",
+        )
+        owned = {p for p in files if p.is_relative_to(base)}
+        try:
+            factory = Tree(root / base, {p.relative_to(base) for p in owned}).factory(
+                path
+            )
+            name = factory.mode["id"]
+            require(name not in result, "Повтор агента " + name)
+            result[name] = factory
+        except (ValueError, TypeError, KeyError, AttributeError) as exc:
+            raise ValueError(f"{base}: {exc}") from exc
+        files -= owned
+    require(not files, f"YAML вне фабрики {sorted(files)}")
     require(result, "Нет режимов")
     return result
+
+
+def catalog(root=ROOT / "factories"):
+    return {key: factory.mode for key, factory in factories(root).items()}

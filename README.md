@@ -58,10 +58,10 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 
 | Файл | Назначение |
 |---|---|
-| [cowork.yaml](factories/cowork.yaml) | Личные поручения |
-| [fieldnotes/development.yaml](factories/fieldnotes/development.yaml) | Учебный проект Fieldnotes |
+| [Cowork](factories/cowork/factory.yaml) | Личные поручения |
+| [Fieldnotes](factories/development/fieldnotes/factory.yaml) | Учебный проект Fieldnotes |
 
-В файле режима задайте роли, участников и навыки. Для проекта там же укажите доски, команды, порядок работы, чек-листы, результаты и уведомления. Имя агента формируется из пути через дефис. Чтобы добавить проект, создайте `factories/<project>/<mode>.yaml` и укажите соответствующий id. Для запуска без проекта используйте `factories/<mode>.yaml`.
+Настройте роли и навыки в `access/roles`, назначения в `access/team.yaml`. См. [структуру фабрик](factories/README.md).
 
 Проверить назначения и собрать профили можно командой `services/workspace/coder/scripts/profiles.sh`. Установщик формирует персональные инструкции и команды Codex и OpenCode. Файлы в .site пересобираются автоматически. Храните секреты отдельно от правил.
 
@@ -113,7 +113,7 @@ git clone https://github.com/AlexDemure/gadsdlc.git && cd gadsdlc && ./install.s
 | 1 | Группа Telegram | Включите темы и дайте боту право управления темами и отправки сообщений |
 | 2 | `.site/notify/bot` | Сохраните только токен бота в закрытом файле с правами `600` |
 | 3 | `configuration/connections/notifications.json` в Development | Задайте `route` равным `fieldnotes`, `recipient` равным `bot` и `chatId` строкой с ID группы, начинающимся с `-100` |
-| 4 | `configuration/team.json` в Development | Заполните `telegram` для упоминаний. Если соответствие неизвестно, оставьте `null` |
+| 4 | `configuration/users.json` | Заполните `telegram` для упоминаний. Если соответствие неизвестно, оставьте `null` |
 | 5 | `./install.sh` | Применить настройки и подключить инструменты Apprise к обоим агентам Development |
 
 ## Управление

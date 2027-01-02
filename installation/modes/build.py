@@ -6,7 +6,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog import ROOT, catalog, read, require, stages
+import yaml
+from catalog import ROOT, catalog, factories, read, require, stages
 
 SITE = ROOT / ".site"
 ROSTER = ROOT / "configuration/users.json"
@@ -21,7 +22,8 @@ def build(out):
     users = {u["login"]: u for u in read(ROSTER)}
     agents = {}
     routes = set()
-    for key, spec in catalog().items():
+    for key, factory in factories().items():
+        spec = factory.mode
         name = spec["id"]
         conf = out / name / "configuration"
         team = []
@@ -31,6 +33,7 @@ def build(out):
                 team.append({"login": login, "tags": member.get("tags", [])})
         if not team:
             continue
+        export_factory(out / name, factory)
         flags = spec["runtime"].copy()
         dump(conf / "mcphub.json", flags.pop("mcphub", []))
         selected = []
@@ -128,6 +131,59 @@ def guide(stage):
         lines.extend(["", f"### {heading}", "", *["- [ ] " + item for item in items]])
     lines.extend(["", "## Артефакты", "", stage["artifacts"]])
     return "\n".join(lines)
+
+
+def write_skill(folder, cmd, item, steps, info=None):
+    body = [
+        "---",
+        "name: " + cmd,
+        "description: " + json.dumps(item["description"], ensure_ascii=False),
+        "---",
+        "",
+        item["description"],
+        item.get("instructions", ""),
+    ]
+    if "stage" in item:
+        body.append(guide(steps[item["stage"]]))
+    if info:
+        body.append(
+            "Сверь правила в /home/node/.agents/mode. Перед передачей проверь результаты и зависимости."
+        )
+    out = folder / cmd / "SKILL.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(body) + "\n")
+
+
+def write_yaml(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+
+
+def export_factory(dest, factory):
+    """Build portable definitions separately from personal profiles. No network calls."""
+    spec = factory.mode
+    root = dest / "open-factory"
+    write_yaml(root / "factory.yaml", factory.manifest)
+    steps = stages(spec)
+    for role, worker_role in factory.workers.items():
+        worker = root / "workers" / role
+        worker.mkdir(parents=True, exist_ok=True)
+        prompt = spec["instructions"] + "\n\n" + spec["roles"][role]
+        (worker / "worker.md").write_text(
+            f"---\nworkerRole: {worker_role}\n---\n{prompt}\n"
+        )
+        for cmd, item in spec["skills"].items():
+            if item["role"] == role:
+                write_skill(worker / "skills", cmd, item, steps)
+
+    # Namespace files only. A route is data, never an executable Kestra flow.
+    if "workflows" in spec:
+        namespace = dest / "kestra" / factory.namespace
+        write_yaml(namespace / "process.yaml", spec["process"])
+        for route, sequence in spec["workflows"].items():
+            write_yaml(namespace / "routes" / (route + ".yaml"), {"stages": sequence})
+        for key, stage in steps.items():
+            write_yaml(namespace / "stages" / (key + ".yaml"), stage)
 
 
 def profile(conf, dest, login):
@@ -234,25 +290,7 @@ def profile(conf, dest, login):
             "При постановке открой /home/node/.agents/mode/workflows.json и файл <этап>.md в той же папке. Разверни чек-лист конкретного этапа в Kaneo."
         )
     for cmd in member["skills"]:
-        item = spec["skills"][cmd]
-        body = [
-            "---",
-            "name: " + cmd,
-            "description: " + json.dumps(item["description"], ensure_ascii=False),
-            "---",
-            "",
-            item["description"],
-            item.get("instructions", ""),
-        ]
-        if "stage" in item:
-            body.append(guide(steps[item["stage"]]))
-        if info:
-            body.append(
-                "Сверь правила в /home/node/.agents/mode. Перед передачей проверь результаты и зависимости."
-            )
-        out = skills / cmd / "SKILL.md"
-        out.parent.mkdir()
-        out.write_text("\n".join(body) + "\n")
+        write_skill(skills, cmd, spec["skills"][cmd], steps, info)
     (dest / "instructions.md").write_text("\n\n".join(intro) + "\n")
     for p in dest.rglob("*"):
         if not p.is_symlink():

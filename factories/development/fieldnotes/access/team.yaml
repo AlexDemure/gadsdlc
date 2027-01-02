@@ -1,0 +1,45 @@
+manager:
+  roles:
+    - manager
+  skills:
+    - manager-create-task
+    - manager-create-history
+    - manager-requirements
+    - manager-report
+  tags:
+    - Постановка
+    - Аналитика
+tester:
+  roles:
+    - lead
+    - qa
+  skills:
+    - lead-approve-requirements
+    - lead-review
+    - lead-deploy
+    - lead-release
+    - qa-e2e
+    - qa-verify-dev
+  tags:
+    - Проектирование
+    - Инфраструктура
+    - Тестирование
+    - E2E
+    - Ревью
+    - Приёмка
+developer:
+  roles:
+    - developer
+  skills:
+    - developer-prototype
+    - developer-backend
+  tags:
+    - Сервер
+designer:
+  roles:
+    - developer
+  skills:
+    - developer-prototype
+    - developer-frontend
+  tags:
+    - Веб

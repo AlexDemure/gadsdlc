@@ -1,0 +1,15 @@
+schemaVersion: 0.2.0
+name: fieldnotes-development
+description: Fieldnotes - Development
+repositories: []
+workerDefaults: {}
+x-workspace:
+  version: 1
+  triggers:
+    - manual
+  outputs:
+    - history
+    - task
+    - change
+    - report
+    - release

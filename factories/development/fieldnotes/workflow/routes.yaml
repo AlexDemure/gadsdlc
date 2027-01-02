@@ -1,0 +1,21 @@
+history:
+  - intake.history
+  - intake.requirements
+  - intake.approval
+  - development.prototype
+  - development.backend
+  - development.frontend
+  - development.e2e
+  - quality.review
+  - delivery.deploy
+  - quality.acceptance
+  - delivery.release
+task:
+  - intake.task
+  - development.backend
+  - development.frontend
+  - development.e2e
+  - quality.review
+  - delivery.deploy
+  - quality.acceptance
+  - delivery.release

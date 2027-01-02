@@ -1,0 +1,32 @@
+manager:
+  roles:
+    - member
+  skills:
+    - member-analysis
+    - member-documents
+    - member-browser
+  tags: []
+developer:
+  roles:
+    - member
+  skills:
+    - member-analysis
+    - member-documents
+    - member-browser
+  tags: []
+designer:
+  roles:
+    - member
+  skills:
+    - member-analysis
+    - member-documents
+    - member-browser
+  tags: []
+tester:
+  roles:
+    - member
+  skills:
+    - member-analysis
+    - member-documents
+    - member-browser
+  tags: []

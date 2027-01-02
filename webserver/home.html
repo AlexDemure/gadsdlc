@@ -310,14 +310,16 @@ async function start(){
  const training=section('training','Инструкции','Видео и пошаговые руководства');
  const fold=node('details',null,'panel'),summary=node('summary'),pane=node('div',null,'lessons'),menu=node('div',null,'lessonMenu'),view=node('div',null,'lessonView');
  summary.append(training.firstChild);pane.append(menu,view);fold.append(summary,pane);training.append(fold);
- const downloads={code:'https://code.visualstudio.com/download',cursor:'https://cursor.com/download',orca:'https://orca.dev/download#desktop'};
+ const downloads={happier:'https://happier.dev/',code:'https://code.visualstudio.com/download',cursor:'https://cursor.com/download',orca:'https://orca.dev/download'};
+ const first=node('div',null,'topic'),modes=node('div',null,'topic');
+ first.append(node('h3','Начало работы'));modes.append(node('h3','Режимы работы'));menu.append(first,modes);
  for(const [title,lessons] of topics){
-  const group=node('div',null,'lessonGroup');group.append(node('h3',title));menu.append(group);
+  const group=node('div',null,'lessonGroup');group.append(node('h4',title));(title==='Установка клиента'||title==='Подключение учётных записей'?first:modes).append(group);
   for(const [id,name,steps] of lessons){
-   const b=button(name,'choice');group.append(b);
+   const b=button(name,'choice');b.dataset.lesson=id;group.append(b);
    if(id==='code'||id==='cursor')steps.push(
     ['Установить редактор','Установите '+name+' и Coder CLI на компьютер. Откройте расширения редактора и установите Remote SSH.'],
-    ['Войти','В локальном терминале выполните команду, подтвердите вход через Authentik и вернитесь в терминал.','coder login {coder}'],
+    ['Войти','Откройте ссылку из терминала. После входа через Authentik скопируйте токен со страницы Coder в запрос CLI.','coder login {coder}'],
     ['Получить список машин','Убедитесь, что рядом с вашим логином видны доступные окружения.','coder list'],
     ['Настроить SSH','Выполните команду и подтвердите добавление адресов Coder в настройки SSH.','coder config-ssh'],
     ['Подключиться','В '+name+' откройте палитру команд, выберите Remote-SSH: Connect to Host и нужный хост Coder. В новом окне откройте папку /workspace.'],
@@ -347,7 +349,8 @@ async function start(){
      }
      view.prepend(video,timeline);
     }
-    if(downloads[id])controls.append(linkTo('Скачать '+name,downloads[id]),linkTo('Coder CLI','https://coder.com/docs/install/cli'));
+    if(downloads[id])controls.append(linkTo('Скачать '+name,downloads[id]));
+    if(['orca','code','cursor'].includes(id))controls.append(linkTo('Coder CLI','https://coder.com/downloads'));
     for(const host of (id==='development'?['coder','kaneo','gitlab']:id==='cowork'?['coder','happier']:[byHost[id]?id:'coder'])){
      controls.append(linkTo('Открыть '+byHost[host].title,byHost[host].url));
     }
@@ -387,11 +390,11 @@ async function start(){
   row.append(clientCard(key,name,type,downloads[key],key==="happier"?byHost.happier.url:byHost.coder.url,new URL(byHost.happier.url).origin,["coder ssh cowork","coder ssh fieldnotes-development"],()=>{
    const dialog=node("dialog",null,"localHelp"),close=action("Закрыть",null,"error"),holder=node("div",null,"lessonView");
    close.onclick=()=>dialog.close();dialog.append(close,holder);$("directory").append(dialog);
-   const choice=[...menu.querySelectorAll(".choice")].find(b=>b.textContent===name);choice.click();holder.append(...view.childNodes);
-   dialog.onclose=()=>{holder.querySelector("video")?.pause();view.append(...holder.childNodes);dialog.remove()};dialog.showModal();
+   const choice=[...menu.querySelectorAll(".choice")].find(b=>b.dataset.lesson===key);choice.click();holder.append(...view.childNodes);
+   dialog.onclose=()=>{holder.querySelector('video')?.pause();view.append(...holder.childNodes);dialog.remove()};dialog.showModal();
   }));
  }
- const accounts=section('accounts','Учётные записи','Индикатор показывает доступность сервиса');
+ const accounts=section('accounts','Подключения','Индикатор показывает доступность сервиса');
  const group=node('div',null,'accountGroup panel'),head=node('div',null,'groupHead');
  head.append(icon('authentik','Authentik'),node('h3','Authentik'),node('span','Единый вход SSO','authTag'),indicator('authentik'),node('span',login),action('Открыть профиль',byHost.authentik.url));
  group.append(head);accounts.append(group);
@@ -402,7 +405,7 @@ async function start(){
   const submit=action('Подключить VPN и проверить почту',null,'ok'),remove=action('Отключить и удалить данные',null,'unlink');
   submit.type='submit';feedback.setAttribute('role','status');
   const fields={};
-  for(const [key,text] of [['login','Логин или почта'],['password','Пароль']]){
+  for(const [key,text] of [['login','Корпоративная почта'],['password','Пароль']]){
    const label=node('label',text),input=node('input');fields[key]=input;
    input.type=key==='login'?'text':'password';input.autocomplete=key==='login'?'username':'current-password';
    input.required=true;label.append(input);form.append(label);
@@ -443,16 +446,18 @@ async function start(){
  }
  corporate();
  const grid=node('div',null,'accessGrid');group.append(grid);
- for(const host of ['gitlab','kaneo','wiki','seafile','hub','termix','draw','apprise']){
+ for(const host of ['coder','gitlab','kaneo','wiki','seafile','hub','termix','draw','apprise']){
   const t=byHost[host];if(!t)continue;
   const item=node('div',null,'accessCell'),text=node('span',null,'serviceLabel');
   text.append(node('strong',t.title),node('small',t.note,'state description'));
   item.append(icon(t.key,t.title),text,indicator(host),action('Открыть '+t.title,t.url));grid.append(item);
  }
- const connections=node('div',null,'accessGrid panel connectionGrid');accounts.append(connections);
+ function collection(parent,title,cls='catalogGrid'){
+  const wrap=node('div',null,'collection panel'),head=node('div',null,'groupHead'),grid=node('div',null,cls);
+  head.append(node('h3',title));wrap.append(head,grid);parent.append(wrap);return grid;
+ }
+ const connections=byHost.cliproxy?collection(accounts,'Ключи и пароли','accessGrid connectionGrid'):null;
  for(const [host,label,second,value] of [
-  ['happier','Happier Relay','Логин SSO',login],
-  ['coder','Coder CLI','Команда входа','coder login '+coder],
   ['cliproxy','CLIProxyAPI','Ключ управления','••••••••••••']
  ]){
   const t=byHost[host];if(!t)continue;
@@ -461,17 +466,18 @@ async function start(){
  }
  status.forEach((_,host)=>check(host));
  setInterval(()=>{if(!document.hidden)status.forEach((_,host)=>check(host))},60000);
- for(const [id,title,note,list] of [
- ['coworkTools','Доступные инструменты','Cowork',['gitlab','kaneo','wiki','seafile']],
- ['developmentTools','Доступные инструменты','Разработка',['gitlab','kaneo','wiki','seafile','draw','apprise']]
- ]){
-  const block=section(id,title,note),grid=node('div',null,'catalogGrid panel');block.append(grid);
-  for(const host of list){const t=byHost[host];if(!t)continue;
-   const cell=node('div',null,'toolEntry'),title=node('span',t.title);
-   title.append(node('small',id==='coworkTools'?'Чтение материалов':t.note));cell.append(icon(t.key,t.title),title);grid.append(cell)}
+ const tools=section('tools','Доступные инструменты','Назначение по режимам');
+ const catalog=collection(tools,'Единый вход SSO');
+ for(const host of ['gitlab','kaneo','wiki','seafile','draw','apprise']){
+  const t=byHost[host];if(!t)continue;
+  const cell=node('div',null,'toolEntry'),title=node('span',t.title),tags=node('div',null,'tags');
+  if(['gitlab','kaneo','wiki','seafile'].includes(host))tags.append(node('span','Cowork'));
+  tags.append(node('span','Разработка'));
+  title.append(node('small',t.note),tags);cell.append(icon(t.key,t.title),title);catalog.append(cell);
  }
+ const links=section('links','Ссылки','');
  for(const group of new Set(services.map(t=>t.group))){
-  const s=section('nav-'+root.children.length,group,'Workspace'),grid=node('div',null,'catalogGrid panel');s.append(grid);
+  const grid=collection(links,group);
   for(const t of services.filter(t=>t.group===group)){
    const a=linkTo('',t.url),label=node('span',t.title);a.className='navEntry';
    label.append(node('small',t.note));a.append(icon(t.key,t.title),label);grid.append(a);
@@ -484,10 +490,11 @@ async function start(){
    const rows=section.querySelectorAll('.clientBox,.accountGroup,.toolEntry,.navEntry,details');
    let count=0;
    for(const r of rows){
-    const text=((r.innerText||r.textContent)+" "+(r.querySelector(".lessonMenu")?.textContent||"")+' '+section.firstChild.textContent).toLowerCase();
+    const text=((r.textContent)+" "+(r.querySelector(".lessonMenu")?.textContent||"")+' '+section.firstChild.textContent).toLowerCase();
     r.hidden=!words.every(w=>text.includes(w));if(!r.hidden)count++;
     if(r.hidden&&r.getAttribute('aria-expanded')==='true')r.click();
    }
+   for(const g of section.querySelectorAll('.collection'))g.hidden=!g.querySelector('.accountGroup:not([hidden]),.navEntry:not([hidden]),.toolEntry:not([hidden])');
    section.hidden=!count;
   }
   $('directory-empty').hidden=!!root.querySelector('section:not([hidden])');

@@ -54,3 +54,26 @@
 #directory #accounts .connectionGrid :is(.field,.copyField) .compact:hover{background:#e8f1ff}
 #directory #accounts .connectionGrid :is(dt,small){font:400 12px/1.5 system-ui;color:var(--muted)}
 #directory #accounts .connectionGrid :is(.field,.copyField) code{font:12px ui-monospace,monospace;color:#2c4362;letter-spacing:normal}
+#directory .clientList{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#directory .clientList .clientBox{grid-template-columns:minmax(345px,1.3fr) minmax(140px,.6fr) minmax(210px,1fr);align-items:center;gap:14px}
+#directory .clientList .clientBox .field{align-self:center;min-height:42px}
+#directory .clientTop .download{width:auto;display:inline-flex;gap:6px;padding:0 10px}
+#directory .topic>h3{margin:12px 10px;color:#183457;font-size:17px}
+#directory .topic+.topic{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
+#directory .lessonGroup h4{grid-column:1/-1;margin:8px 10px;color:#415c7a;font-size:14px}
+#directory .collection{overflow:hidden;margin:12px 0}
+#directory .collection>.groupHead{background:#f6f9fd;padding:15px 18px;display:flex}
+#directory .collection>.groupHead h3{margin:0;color:#253f5f;font-size:16px}
+#directory .collection :is(.catalogGrid,.accessGrid),#directory #accounts .accessGrid{gap:10px;padding:12px}
+#directory .collection :is(.navEntry,.toolEntry),#directory #accounts .accessCell{border:1px solid var(--line);border-radius:12px;background:white;padding:13px 15px}
+#directory .collection .navEntry:hover{background:#f4f8ff}
+#directory .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+#directory .tags span{font:600 12px/1.4 system-ui;padding:3px 8px;border-radius:6px;color:#00634f;background:#def6ef}
+#directory .tags span:last-child{color:#294da3;background:#e8efff}
+#directory .textGuide .command{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#directory .textGuide code{overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:900px){
+ #directory .clientList .clientBox{grid-template-columns:minmax(0,1fr)}
+ #directory .clientList .clientTop{flex-wrap:wrap}
+ #directory .clientList .clientTop span:nth-child(2){min-width:76px}
+}

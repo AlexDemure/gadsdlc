@@ -18,6 +18,8 @@ tester:
     - lead-review
     - lead-deploy
     - lead-release
+    - lead-diagnostics
+    - qa-check
     - qa-e2e
     - qa-verify-dev
   tags:

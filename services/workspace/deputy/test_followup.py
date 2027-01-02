@@ -78,7 +78,12 @@ class Followup(unittest.TestCase):
             ("receipt", {"revision": "a" * 64, "output": {}}),
             (
                 "review",
-                {"decision": "accept", "revision": "a" * 64, "reason": "verified"},
+                {
+                    "decision": "accept",
+                    "revision": "a" * 64,
+                    "reason": "verified",
+                    "skill": {"skill": "developer-backend"},
+                },
             ),
             ("call", None),
             ("dispatch", None),

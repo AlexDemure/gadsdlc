@@ -136,6 +136,20 @@ def validate(mode):
     for entry in mode.get("commands", []):
         if "skill" in entry:
             require(entry["skill"] in skills, entry["skill"])
+        if "skills_by_label" in entry:
+            mapping = entry["skills_by_label"]
+            require(
+                entry["intent"] == "resume" and type(mapping) is dict and mapping,
+                "Маршрут продолжения",
+            )
+            for label, skill in mapping.items():
+                require(
+                    isinstance(label, str)
+                    and label.strip() == label
+                    and label
+                    and skill in skills,
+                    "Метка задачи или навык",
+                )
         for phrase in entry["phrases"]:
             key = phrase.strip().casefold()
             require(key and key not in phrases, "Повтор команды")

@@ -52,6 +52,7 @@ class Verification(unittest.TestCase):
         self.install()
         for name, value in [
             ("board", self.cards),
+            ("skill", {"proof": {"skill": "qa-check"}}),
             ("execution_state", ("PAUSED", "wait_approve_plan")),
             ("receipt", {"revision": "result"}),
             ("call", b'{"ok":true}'),
@@ -72,6 +73,14 @@ class Verification(unittest.TestCase):
 
     def run_step(self, i):
         return v.handle(self.root, self.config, "execution1", self.id, v.STEPS[i])
+
+    def test_checklist_cannot_change_between_reviews(self):
+        for i in range(4):
+            self.run_step(i)
+        self.skill.return_value = {"proof": {"skill": "developer-frontend"}}
+        with self.assertRaises(ValueError):
+            self.run_step(4)
+        self.assertEqual(self.infer.call_count, 1)
 
     def test_sequence_and_cache(self):
         for i in range(len(v.STEPS)):

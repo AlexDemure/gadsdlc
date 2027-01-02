@@ -53,8 +53,10 @@ def validate(config, grant):
 
 
 def perform(config, grant, files, step, prior):
+    context = obs.skill(config, grant["bindings"][-1])
     if step == STEPS[0]:
-        return {"revision": grant["approval"]["revision"]}
+        return {"revision": grant["approval"]["revision"], "skill": context["proof"]}
+    obs.require(prior[STEPS[0]]["skill"] == context["proof"])
     if step in STEPS[1:3]:
         with tempfile.TemporaryDirectory() as directory:
             for name, text in files.items():
@@ -74,7 +76,12 @@ def perform(config, grant, files, step, prior):
         if factory
         else "Ты независимый рецензент. Перепроверь вывод исполнителя по исходным проверкам."
     )
-    data = obs.pack({"plan": grant["plan"], "tests": files, "results": prior}).decode()
+    if not factory:
+        obs.require(prior["factory_report"]["skill"] == context["proof"])
+    question += " Примени критерии checklist к результатам проверки. "
+    data = obs.pack(
+        {"plan": grant["plan"], "tests": files, "results": prior, "checklist": context}
+    ).decode()
     answer = obs.infer(
         {**config, "model": model}, question + PROMPT + "\n" + data, role
     )
@@ -87,6 +94,7 @@ def perform(config, grant, files, step, prior):
         "decision": answer["decision"],
         "reason": answer["reason"].replace(chr(183), ",").replace(chr(8212), "-"),
         "role": role,
+        "skill": context["proof"],
         "model": model,
     }
 

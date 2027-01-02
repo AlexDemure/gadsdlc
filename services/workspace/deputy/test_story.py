@@ -123,9 +123,14 @@ class Decisions(unittest.TestCase):
         self.sha = observe.sha(observe.pack(self.r))
         self.decide()
         self.snap["children"]["d"] = "done"
-        with patch.object(
-            observe, "infer", return_value={"finding": "Проверить контракт"}
-        ) as infer:
+        with (
+            patch.object(
+                observe, "infer", return_value={"finding": "Проверить контракт"}
+            ) as infer,
+            patch.object(
+                observe, "skill", return_value={"proof": {"skill": "lead-review"}}
+            ),
+        ):
             result = events.receive(
                 self.root, self.cfg | {"model": "codex"}, "test1", "3-4-" + self.sha
             )
@@ -134,4 +139,5 @@ class Decisions(unittest.TestCase):
             )
             self.assertTrue(replay["duplicate"])
             self.assertIn("Проверить контракт", result["summary"])
+            self.assertEqual(result["skill"]["skill"], "lead-review")
             self.assertEqual(infer.call_count, 1)

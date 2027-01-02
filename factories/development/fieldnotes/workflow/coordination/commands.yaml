@@ -9,6 +9,14 @@ commands:
       - Создай задачу
     skill: manager-create-task
   - intent: resume
+    skills_by_label:
+      Постановка: manager-requirements
+      Сервер: developer-backend
+      Веб: developer-frontend
+      E2E: qa-e2e
+      Проверка: qa-check
+      Инфраструктура: lead-diagnostics
+      Приёмка: qa-verify-dev
     phrases:
       - Начни работу по задаче
       - Возобнови работу по задаче

@@ -265,7 +265,13 @@ def profile(conf, dest, login):
             )
         )
     if "process" in spec:
-        dump(files / "process.json", spec["process"])
+        routing = {
+            label: skill
+            for command in spec.get("commands", [])
+            for label, skill in command.get("skills_by_label", {}).items()
+            if skill in member["skills"]
+        }
+        dump(files / "process.json", {**spec["process"], "skills_by_label": routing})
         shutil.copyfile(Path(__file__).with_name("next.py"), files / "next.py")
         (files / "checklist.md").write_text(
             "План v1\n\n"

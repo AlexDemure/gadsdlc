@@ -55,6 +55,19 @@ class LayoutTest(unittest.TestCase):
             for user in users:
                 dest = self.base / user / key
                 build.profile(out / key / "configuration", dest, user)
+                if mode.get("process"):
+                    routes = yaml.safe_load((dest / "mode/process.json").read_text())[
+                        "skills_by_label"
+                    ]
+                    assigned = mode["team"][user]["skills"]
+                    self.assertLessEqual(set(routes.values()), set(assigned))
+                    for label, skill in [
+                        ("Сервер", "developer-backend"),
+                        ("Веб", "developer-frontend"),
+                    ]:
+                        self.assertEqual(
+                            routes.get(label), skill if skill in assigned else None
+                        )
                 self.assertEqual(
                     {p.parent.name for p in dest.glob("skills/*/SKILL.md")},
                     set(mode["team"][user]["skills"]),

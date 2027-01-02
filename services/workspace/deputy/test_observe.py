@@ -65,11 +65,14 @@ class Handoff(unittest.TestCase):
                 "output": "draft",
             },
         )
+        self.context = {"proof": {"skill": "developer-backend"}}
+        self.skill = mock("skill", return_value=self.context)
         self.review = mock(
             "review",
             side_effect=lambda c, k, d, m: {
                 "decision": "accept" if m == "verify" else "return",
                 "reason": "evidence",
+                "skill": self.context["proof"],
                 "revision": d["revision"],
             },
         )
@@ -105,6 +108,18 @@ class Handoff(unittest.TestCase):
     def test_reassigned_during_review(self):
         self.board.return_value = {"task": dict(self.assignment, assigned=False)}
         self.assertEqual(self.tick(), "assignment_changed")
+        self.api.assert_not_called()
+
+    def test_no_dispatch_on_skill_change(self):
+        self.skill.return_value = {"proof": {"skill": "developer-frontend"}}
+        with self.assertRaises(ValueError):
+            self.tick()
+        self.api.assert_not_called()
+
+    def test_unavailable_mcp(self):
+        self.skill.side_effect = TimeoutError
+        with self.assertRaises(TimeoutError):
+            self.tick()
         self.api.assert_not_called()
 
     def test_unknown_post(self):

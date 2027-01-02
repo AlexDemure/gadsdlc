@@ -120,7 +120,7 @@ def tick(root, config, summary, execution):
         body=obs.pack(answer),
     )
     if answer["decision"] == "return" and len(state["runs"]) < min(config["rounds"], 2):
-        feedback = {k: answer[k] for k in ("reason", "revision", "decision")}
+        feedback = {k: answer[k] for k in ("reason", "revision", "decision", "skill")}
         obs.dispatch(config, scoped, draft, feedback, path, state)
         return "submitted"
     status = {

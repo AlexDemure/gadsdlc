@@ -1,11 +1,58 @@
 """Read the assigned board. A bound result may append one receipt to its own task."""
 
+import hashlib
 import json
+import re
 import sys
 import urllib.request
 from pathlib import Path
 
 import tomllib
+
+
+def read_skill(profile, person, target, card, task, project, member):
+    if (
+        task["id"] != target["id"]
+        or task["projectId"] != project
+        or task["assigneeId"] != member
+        or not card["assigned"]
+        or task["number"] != card["number"]
+        or task["status"] != card["status"]
+        or target["expected"] != card
+        or len(card["labels"]) != 1
+    ):
+        raise PermissionError("skill binding")
+    label = card["labels"][0]
+    if card["status"] == "stories-open" and label == "История":
+        name = "lead-review"
+    elif card["status"] in ("in-progress", "done"):
+        process = json.loads((profile / "mode/process.json").read_bytes())
+        name = process["skills_by_label"].get(label)
+    else:
+        raise PermissionError("stage")
+    if (
+        not isinstance(name, str)
+        or not re.fullmatch("[a-z]+-[a-z-]+", name)
+        or name not in person["skills"]
+        or name.split("-")[0] not in person["roles"]
+    ):
+        raise PermissionError("skill role")
+    path = profile / "skills" / name / "SKILL.md"
+    if path.resolve() != profile.resolve() / "skills" / name / "SKILL.md":
+        raise PermissionError("skill path")
+    raw = path.read_bytes()
+    if not 0 < len(raw) <= 32000 or not raw.startswith(f"---\nname: {name}\n".encode()):
+        raise ValueError("skill content")
+    return {
+        "instructions": raw.decode(),
+        "proof": {
+            "task": task["number"],
+            "label": label,
+            "skill": name,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "tools": ["kaneo-whoami", "kaneo-list_tasks", "kaneo-get_task"],
+        },
+    }
 
 
 def snapshot(project, member, binding=None, *, full=False):
@@ -63,6 +110,14 @@ def snapshot(project, member, binding=None, *, full=False):
     if binding:
         rule = json.loads(binding)
         team = json.loads((Path.home() / ".agents/team.json").read_bytes())
+        if set(rule) == {"skill_check"}:
+            target = rule["skill_check"]
+            person = next(p for p in team if p["email"] == account["email"])
+            card = snapshot(project, member)[target["id"]]
+            task = call("kaneo-get_task", 10, taskId=target["id"])
+            return read_skill(
+                Path.home() / ".agents", person, target, card, task, project, member
+            )
         if set(rule) == {"story_check"}:
             scoped = rule["story_check"]
             person = next(p for p in team if p["email"] == account["email"])

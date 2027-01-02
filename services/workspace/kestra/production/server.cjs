@@ -87,6 +87,18 @@ function runner(inbox, results, agent) {
 // Only forward an execution identifier. The host resolves the flow and inputs from Kestra.
 function deputy(execution) {
   ensure(/^[A-Za-z0-9_-]{8,64}$/.test(execution),400,'invalid_execution');
+  return exchange(execution, false);
+}
+
+// Separate socket protocol for read-only observation. Only a kernel-supplied
+// peer address, an allowlisted action and a board number can reach this path.
+function queryLine(address,method,path) {
+  const match=/^\/observer\/(overview|status|diagnose|resume|change|confirm|history|task)\/(0|[1-9][0-9]{0,8})$/.exec(path);
+  ensure(method==='GET' && match && require('node:net').isIPv4(address),400,'invalid_query');
+  return 'observer '+address+' '+match[1]+' '+match[2];
+}
+
+function exchange(execution, inspection){
   return new Promise((resolve,reject)=>{
     const client=require('node:net').createConnection('/inbox/.deputy/run.sock');
     let body='';
@@ -95,11 +107,15 @@ function deputy(execution) {
     client.on('error',reject);
     client.on('data',chunk=>{
       body+=chunk;
-      if(body.length>8192) client.destroy(Error('oversize'));
+      if(body.length>(inspection?65536:8192)) client.destroy(Error('oversize'));
     });
     client.on('end',()=>{
       try{
         const reply=JSON.parse(body);
+        if(inspection){
+          ensure(reply.ok===true && reply.observer,502,'observer_failed');
+          return resolve(reply.observer);
+        }
         ensure(reply.execution===execution && reply.ok===true,502,'deputy_failed');
         resolve(reply);
       }catch(error){reject(error);}
@@ -128,6 +144,31 @@ if(require.main===module){
     catch(e){send(e.status||500,{error:e.status?e.code:'operation_failed'});}
   });
   server.listen(8092,process.env.HOST);
-  process.on('SIGTERM',()=>server.close());
+  const addresses=Object.values(require('node:os').networkInterfaces()).flat()
+    .filter(x=>x.family==='IPv4' && !x.internal && x.address!==process.env.HOST);
+  // No wildcard bind, and no execution endpoints on the employee network.
+  let viewer;
+  if(addresses.length===1 && fs.existsSync('/inbox/.deputy/observer.enabled')){
+    let tail=Promise.resolve(), queue=0;
+    viewer=http.createServer(async(req,res)=>{
+      res.setHeader('Content-Type','application/json');
+      res.setHeader('Cache-Control','no-store');
+      let line;
+      try { line=queryLine(req.socket.remoteAddress,req.method,req.url); }
+      catch { res.writeHead(400);res.end('{}');return; }
+      if(queue>=4){ res.writeHead(503);res.end('{}');return; }
+      // Reserve the other systemd connection for the running Kestra flow.
+      queue++;
+      const previous=tail;
+      let release;
+      tail=new Promise(done=>{release=done;});
+      await previous;
+      try { res.end(JSON.stringify(await exchange(line,true))); }
+      catch { res.writeHead(502);res.end('{}'); }
+      finally { queue--;release(); }
+    });
+    viewer.listen(8092,addresses[0].address);
+  }
+  process.on('SIGTERM',()=>{viewer?.close();server.close();});
 }
-module.exports={runner,digest,deputy};
+module.exports={runner,digest,deputy,queryLine};

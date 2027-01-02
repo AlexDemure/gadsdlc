@@ -166,6 +166,10 @@ def handle(grant, execution):
                 + " "
                 + text
             )
+        if readonly and config.get("cases"):
+            import observer
+
+            text = observer.describe(observer.registered(config)) + "\n" + text
         result = dict(
             plans=plans,
             ok=True,
@@ -185,7 +189,19 @@ def handle(grant, execution):
 if __name__ == "__main__":
     os.umask(0o077)
     try:
-        answer = handle(Path("grant.json").resolve(), sys.stdin.readline(66).strip())
+        grant = Path("grant.json").resolve()
+        line = sys.stdin.readline(66).strip()
+        if line.startswith("observer "):
+            import observer
+
+            answer = {
+                "ok": True,
+                "observer": observer.handle(
+                    grant.parent, json.loads(grant.read_bytes()), line
+                ),
+            }
+        else:
+            answer = handle(grant, line)
     except Exception as exc:
         print(
             type(exc).__name__,

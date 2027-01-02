@@ -55,6 +55,99 @@ def read_skill(profile, person, target, card, task, project, member):
     }
 
 
+def inspect_request(project, login, request, account, call):
+    home = Path.home() / ".agents"
+    team = json.loads((home / "team.json").read_bytes())
+    person = next(
+        p for p in team if p["login"] == login and p["email"] == account["email"]
+    )
+    mode = home / "mode"
+    workspace = json.loads((mode / "workspace.json").read_bytes())
+    if not any(b["id"] == project for b in workspace["boards"].values()):
+        raise PermissionError("project")
+    intent = request["intent"]
+    if intent in ("task", "history"):
+        data = {}
+        name = "manager-create-" + intent
+    else:
+        cards = read_cards(project, account["id"], call, True)
+        if intent == "overview":
+            return {
+                "stories": [
+                    {"id": k, "number": c["number"]}
+                    for k, c in cards.items()
+                    if c["status"] == "stories-open" and c["labels"] == ["История"]
+                ]
+            }
+        matches = [(k, c) for k, c in cards.items() if c["number"] == request["number"]]
+        if len(matches) != 1:
+            return {"error": "card_unavailable"}
+        key, card = matches[0]
+        task = call("kaneo-get_task", 201, taskId=key)
+        if (
+            task["id"] != key
+            or task["number"] != card["number"]
+            or task["projectId"] != project
+            or task["status"] != card["status"]
+            or task["assigneeId"] != card["owner"]
+            or task["isSubtask"] != card["child"]
+        ):
+            raise PermissionError("card changed")
+        data = {
+            "card": {k: card[k] for k in ("number", "assigned", "labels", "status")}
+        }
+        parent = None
+        if card["child"] or card["status"] == "stories-open":
+            links = call("kaneo-get_task_relations", 202, taskId=key)
+            if card["child"]:
+                parents = {
+                    r["sourceTaskId"]
+                    for r in links
+                    if r["targetTaskId"] == key and r["relationType"] == "subtask"
+                }
+                if len(parents) != 1:
+                    return {"error": "parent_unavailable"}
+                parent = parents.pop()
+            else:
+                parent = key
+                children = {
+                    r["targetTaskId"]
+                    for r in links
+                    if r["sourceTaskId"] == key and r["relationType"] == "subtask"
+                }
+                if not children <= cards.keys():
+                    return {"error": "card_unavailable"}
+                data["children"] = {
+                    cards[k]["number"]: cards[k]["status"] for k in sorted(children)
+                }
+        if parent:
+            story = cards.get(parent)
+            if (
+                not story
+                or story["status"] != "stories-open"
+                or story["labels"] != ["История"]
+            ):
+                return {"error": "parent_unavailable"}
+            data["story"] = story["number"]
+            data["stories"] = [{"number": story["number"], "id": parent}]
+        name = None
+        if intent == "confirm":
+            name = "lead-approve-requirements"
+        elif intent == "resume" and card["assigned"] and len(card["labels"]) == 1:
+            mapping = json.loads((mode / "process.json").read_bytes())[
+                "skills_by_label"
+            ]
+            name = mapping.get(card["labels"][0])
+    if name and name in person["skills"] and name.split("-")[0] in person["roles"]:
+        if (
+            not re.fullmatch("[a-z]+-[a-z-]+", name)
+            or not (home / "skills" / name / "SKILL.md").is_file()
+        ):
+            raise PermissionError("skill")
+        data["skill"] = name
+    return data
+
+
 def snapshot(project, member, binding=None, *, full=False):
     cfg = tomllib.loads((Path.home() / ".codex/config.toml").read_text())[
         "mcp_servers"
@@ -101,14 +194,27 @@ def snapshot(project, member, binding=None, *, full=False):
     def call(name, number, **args):
         reply = rpc("tools/call", {"name": name, "arguments": args}, number)
         if reply.get("isError"):
+            if name == "kaneo-whoami" and any(
+                "Personal authorization required" in part.get("text", "")
+                for part in reply.get("content", [])
+            ):
+                raise ValueError("connect_kaneo")
             raise ValueError("MCP")
         return json.loads(reply["content"][0]["text"])
 
-    account = call("kaneo-whoami", 2)
+    query = json.loads(binding) if binding else {}
+    try:
+        account = call("kaneo-whoami", 2)
+    except ValueError as exc:
+        if set(query) == {"observer"} and str(exc) == "connect_kaneo":
+            return {"error": "connect_kaneo"}
+        raise
+    if set(query) == {"observer"}:
+        return inspect_request(project, member, query["observer"], account, call)
     if account["id"] != member:
         raise PermissionError("account")
     if binding:
-        rule = json.loads(binding)
+        rule = query
         team = json.loads((Path.home() / ".agents/team.json").read_bytes())
         if set(rule) == {"skill_check"}:
             target = rule["skill_check"]
@@ -202,6 +308,10 @@ def snapshot(project, member, binding=None, *, full=False):
                     "kaneo-create_task_comment", 203, taskId=rule["task"], content=note
                 )
             return {"delivered": delivered()}
+    return read_cards(project, member, call, full)
+
+
+def read_cards(project, member, call, full):
     data = {}
     for page in range(1, 101):
         reply = call(

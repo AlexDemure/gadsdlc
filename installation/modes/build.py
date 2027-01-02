@@ -265,6 +265,9 @@ def profile(conf, dest, login):
             )
         )
     if "process" in spec:
+        shutil.copyfile(
+            ROOT / "services/workspace/deputy/entry.py", files / "observer.py"
+        )
         routing = {
             label: skill
             for command in spec.get("commands", [])

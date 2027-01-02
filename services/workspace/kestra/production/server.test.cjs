@@ -73,3 +73,14 @@ test('refuse invalid execution before contacting the deputy',()=>{
   const {deputy}=require('./server.cjs');
   assert.throws(()=>deputy('run\nother'),{code:'invalid_execution'});
 });
+
+test('observer accepts no executable commands or caller identity in URL',()=>{
+  const {queryLine}=require('./server.cjs');
+  const ip='192.0.2.10';
+  assert.equal(queryLine(ip,'GET','/observer/resume/5'),'observer '+ip+' resume 5');
+  for(const path of ['/run/x','/deputy','/observer/merge/1','/observer/status/05',
+    '/observer/status/3?login=admin','/observer/status/1%0A','/observer/confirm/1/ok']){
+    assert.throws(()=>queryLine(ip,'GET',path),{code:'invalid_query'});
+  }
+  assert.throws(()=>queryLine(ip,'POST','/observer/resume/5'),{code:'invalid_query'});
+});

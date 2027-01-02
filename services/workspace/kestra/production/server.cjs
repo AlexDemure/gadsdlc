@@ -84,6 +84,29 @@ function runner(inbox, results, agent) {
   };
 }
 
+// Only forward an execution identifier. The host resolves the flow and inputs from Kestra.
+function deputy(execution) {
+  ensure(/^[A-Za-z0-9_-]{8,64}$/.test(execution),400,'invalid_execution');
+  return new Promise((resolve,reject)=>{
+    const client=require('node:net').createConnection('/inbox/.deputy/run.sock');
+    let body='';
+    client.setTimeout(245000,()=>client.destroy(Error('timeout')));
+    client.on('connect',()=>client.write(execution+'\n'));
+    client.on('error',reject);
+    client.on('data',chunk=>{
+      body+=chunk;
+      if(body.length>8192) client.destroy(Error('oversize'));
+    });
+    client.on('end',()=>{
+      try{
+        const reply=JSON.parse(body);
+        ensure(reply.execution===execution && reply.ok===true,502,'deputy_failed');
+        resolve(reply);
+      }catch(error){reject(error);}
+    });
+  });
+}
+
 if(require.main===module){
   process.umask(0o077);
   const run=runner('/inbox','/results',generate);
@@ -94,6 +117,11 @@ if(require.main===module){
     };
     if(req.url==='/health' && req.method==='GET')return send(200,{ready:true});
     if(req.socket.remoteAddress!==process.env.ORCHESTRATOR)return send(403,{error:'denied'});
+    if(req.url==='/deputy' && req.method==='POST'){
+      try{send(200,await deputy(req.headers['x-execution']||''));}
+      catch(e){send(e.status||502,{error:e.status?e.code:'deputy_unavailable'});}
+      return;
+    }
     const match=/^\/run\/([a-f0-9]{64})\/([a-z0-9_-]+)\/([a-z0-9._-]+)$/.exec(req.url);
     if(!match||req.method!=='POST')return send(404,{error:'invalid_request'});
     try {send(200,await run(...match.slice(1),req.headers['x-execution']||''));}
@@ -102,4 +130,4 @@ if(require.main===module){
   server.listen(8092,process.env.HOST);
   process.on('SIGTERM',()=>server.close());
 }
-module.exports={runner,digest};
+module.exports={runner,digest,deputy};

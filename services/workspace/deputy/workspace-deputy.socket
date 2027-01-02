@@ -1,0 +1,13 @@
+[Unit]
+Description=Local entry point for Kestra assignments
+
+[Socket]
+ListenStream=%h/fieldnotes/kestra/production/inbox/.deputy/run.sock
+SocketMode=0666
+DirectoryMode=0700
+Accept=yes
+MaxConnections=2
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

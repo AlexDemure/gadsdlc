@@ -55,7 +55,7 @@ class Handoff(unittest.TestCase):
             side_effect=lambda c, b: (
                 ("PAUSED", "wait_approve_plan")
                 if b["flow"] == "history"
-                else ("SUCCESS", "revisions_request")
+                else ("SUCCESS", "revision_result")
             ),
         )
         self.receipt = mock(
@@ -142,3 +142,12 @@ class Handoff(unittest.TestCase):
         self.state.return_value = ("PAUSED", "wait_allow_merge")
         self.assertEqual(self.tick(), "history_PAUSED")
         self.api.assert_not_called()
+
+    def test_design_never_approves_a_plan(self):
+        self.case["permission"] = "design_only"
+        self.assertEqual(self.tick(), "submitted")
+        self.assertEqual(self.tick(), "design_reviewed")
+        self.config["action"] = "observe"
+        self.assertEqual(self.tick(), "design_reviewed")
+        self.assertEqual(self.api.call_count, 1)
+        self.assertEqual(self.review.call_count, 2)

@@ -149,12 +149,7 @@ def receipt(config, binding):
     return {"revision": parent, "output": r["output"]}
 
 
-def review(config, case, draft, mode):
-    text = (
-        config["instructions"][mode]
-        + "\n"
-        + pack({"assignment": case["scope"], "draft": draft}).decode()
-    )
+def infer(config, text):
     raw = call(
         "docker",
         "exec",
@@ -164,12 +159,21 @@ def review(config, case, draft, mode):
         "-e",
         """
     const {generate}=require('/opt/runner/worker/models.cjs');
-    generate(process.argv[1],require('fs').readFileSync(0,'utf8')).then(x=>console.log(JSON.stringify(x))).catch(()=>process.exit(1));
+    generate(process.argv[1],require('fs').readFileSync(0,'utf8'),'deputy').then(x=>console.log(JSON.stringify(x))).catch(()=>process.exit(1));
     """,
         config["model"],
         body=text.encode(),
     )
-    decision = json.loads(raw)
+    return json.loads(raw)
+
+
+def review(config, case, draft, mode):
+    text = (
+        config["instructions"][mode]
+        + "\n"
+        + pack({"assignment": case["scope"], "draft": draft}).decode()
+    )
+    decision = infer(config, text)
     require(
         decision["decision"] in ("return", "accept", "hold")
         and isinstance(decision["reason"], str)
@@ -181,6 +185,7 @@ def review(config, case, draft, mode):
         "revision": draft["revision"],
         "at": now(),
         "model": config["model"],
+        "effort": "high",
     }
 
 
@@ -254,8 +259,11 @@ def act(config, case, cards, folder):
             return "requirements_closed_waiting_plan"
         return "task_closed_verify_result"
     if config["action"] == "observe":
-        return "waiting_plan"
-    require(config["action"] == "review" and case["permission"] == "requirements_only")
+        return state.get("final", "waiting_plan")
+    require(
+        config["action"] == "review"
+        and case["permission"] in ("requirements_only", "design_only")
+    )
     if "final" in state:
         return state["final"]
     require(
@@ -286,16 +294,21 @@ def act(config, case, cards, folder):
     if decision["decision"] == "return" and len(state["runs"]) < config["rounds"]:
         dispatch(config, case, draft, decision, path, state)
         return "submitted"
-    state["final"] = (
-        "requirements_accepted" if decision["decision"] == "accept" else "needs_review"
+    accepted = (
+        "design_reviewed"
+        if case["permission"] == "design_only"
+        else "requirements_accepted"
     )
+    state["final"] = accepted if decision["decision"] == "accept" else "needs_review"
     save(path, state)
     return state["final"]
 
 
-def main(grant):
+def main(grant, *, readonly=False):
     os.umask(0o077)
     config = json.loads(grant.read_bytes())
+    if readonly:
+        config["action"] = "observe"
     folder = grant.parent / "state"
     folder.mkdir(exist_ok=True)
     with (folder / "lock").open("a") as lock:
@@ -352,6 +365,8 @@ def main(grant):
             for c in cards.values()
             if c["assigned"] and c["status"] == "in-progress"
         ]
+        if readonly:
+            return summary
         history = folder / "changes.jsonl"
         latest = folder / "status.json"
         previous = json.loads(latest.read_bytes()) if latest.exists() else {}
@@ -359,8 +374,8 @@ def main(grant):
             with history.open("ab") as journal:
                 journal.write(pack(summary) + b"\n")
         save(latest, summary)
-        print(json.dumps(summary))
+        return summary
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve())
+    print(json.dumps(main(Path(sys.argv[1]).resolve())))

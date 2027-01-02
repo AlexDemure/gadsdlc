@@ -1,0 +1,33 @@
+id: monitor
+namespace: factory.deputy
+description: |-
+  Заместитель. Сверка назначений и порученных редакций каждые пять минут.
+  Решения ограничены закрытым поручением. При отсутствии изменений модель повторно не вызывается.
+  Слияние и выкладка остаются за пределами полномочий.
+concurrency:
+  limit: 1
+  behavior: QUEUE
+tasks:
+  - id: inspect_assignment
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+outputs:
+  - id: model_used
+    type: STRING
+    value: "{{ fromJson(outputs.inspect_assignment.body).model }} / {{ fromJson(outputs.inspect_assignment.body).effort }}"
+  - id: summary
+    type: STRING
+    value: "{{ fromJson(outputs.inspect_assignment.body).summary }}"
+  - id: activity
+    type: STRING
+    value: "В работе {{ fromJson(outputs.inspect_assignment.body).active }}, в очереди {{ fromJson(outputs.inspect_assignment.body).queue }}, ожидают плана {{ fromJson(outputs.inspect_assignment.body).waiting }}, требуют внимания {{ fromJson(outputs.inspect_assignment.body).attention }}"
+triggers:
+  - id: every_five_minutes
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "*/5 * * * *"

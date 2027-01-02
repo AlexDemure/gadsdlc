@@ -1,0 +1,12 @@
+[Unit]
+Description=One authorized Kestra request
+
+[Service]
+WorkingDirectory=%h/fieldnotes/kestra/deputy
+ExecStart=/usr/bin/python3 -B request.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+NoNewPrivileges=yes
+UMask=0077
+RuntimeMaxSec=250

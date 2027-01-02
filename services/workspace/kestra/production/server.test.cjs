@@ -57,3 +57,19 @@ test('unknown outcome blocks retry',async t=>{
   await assert.rejects(run(),/offline/);
   await assert.rejects(run(),{code:'inspect_unfinished'});
 });
+const {profile} = require('../worker/models.cjs');
+test('reasoning is selected by role for GPT and always high for local Qwen',()=>{
+  for(const [role,effort] of [['factory','medium'],['deputy','high']]){
+    const choice=profile('codex',role,'model = "test"\nmodel_reasoning_effort = "low"');
+    assert.equal(choice.effort,effort);
+    assert.deepEqual(choice.flags,['-c','model_reasoning_effort="'+effort+'"']);
+    const local=profile('opencode',role,'{"model":"factory/qwen#low","permission":{"*":"deny"}}');
+    assert.deepEqual(JSON.parse(local.source),{model:'factory/qwen#high',permission:{'*':'deny'}});
+  }
+  assert.throws(()=>profile('codex','unknown',''));
+  assert.throws(()=>profile('bad','factory',''));
+});
+test('refuse invalid execution before contacting the deputy',()=>{
+  const {deputy}=require('./server.cjs');
+  assert.throws(()=>deputy('run\nother'),{code:'invalid_execution'});
+});

@@ -1,0 +1,65 @@
+id: verification
+namespace: factory.deputy
+description: |-
+  Проверка одного утверждённого плана. Исполнитель повторяет сценарий с чистого состояния.
+  Заместитель проверяет отчёт. Слияние и поставка исключены.
+inputs:
+  - id: assignment
+    type: STRING
+    required: true
+concurrency:
+  limit: 1
+  behavior: QUEUE
+tasks:
+  - id: verify_plan
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: run_checks
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: repeat_clean
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: factory_report
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: deputy_review
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+outputs:
+  - id: decision
+    type: STRING
+    value: "{{ fromJson(outputs.deputy_review.body).decision }}"
+  - id: revision
+    type: STRING
+    value: "{{ fromJson(outputs.deputy_review.body).revision }}"

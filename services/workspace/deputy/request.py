@@ -10,6 +10,7 @@ import traceback
 from pathlib import Path
 
 import observe
+import verification
 
 MODELS = {"GPT": "codex", "Qwen": "opencode"}
 NAMESPACE = "factory.deputy"
@@ -28,6 +29,19 @@ def resolve(config, execution):
         run = observe.api(config, execution=execution)
         observe.require(run["id"] == execution and run["namespace"] == NAMESPACE)
         observe.require(run["state"]["current"] in ("CREATED", "QUEUED", "RUNNING"))
+        if run["flowId"] == "verification":
+            active = [
+                s["taskId"]
+                for s in run.get("taskRunList", [])
+                if s["state"]["current"] == "RUNNING"
+            ]
+            if run["state"]["current"] == "RUNNING" and len(active) == 1:
+                inputs = run.get("inputs") or {}
+                observe.require(
+                    set(inputs) == {"assignment"} and active[0] in verification.STEPS
+                )
+                return None, (inputs["assignment"], active[0])
+            continue
         if run["state"]["current"] == "RUNNING" and any(
             s["taskId"] == "inspect_assignment" and s["state"]["current"] == "RUNNING"
             for s in run.get("taskRunList", [])
@@ -73,6 +87,8 @@ def totals(data):
 def handle(grant, execution):
     config = json.loads(grant.read_bytes())
     readonly, harness = resolve(config, execution)
+    if readonly is None:
+        return verification.handle(grant.parent, config, execution, *harness)
     folder = grant.parent / "state"
     folder.mkdir(exist_ok=True)
     with (folder / "request.lock").open("a") as lock:

@@ -149,7 +149,8 @@ def receipt(config, binding):
     return {"revision": parent, "output": r["output"]}
 
 
-def infer(config, text):
+def infer(config, text, role="deputy"):
+    require(role in ("factory", "deputy"))
     raw = call(
         "docker",
         "exec",
@@ -159,9 +160,10 @@ def infer(config, text):
         "-e",
         """
     const {generate}=require('/opt/runner/worker/models.cjs');
-    generate(process.argv[1],require('fs').readFileSync(0,'utf8'),'deputy').then(x=>console.log(JSON.stringify(x))).catch(()=>process.exit(1));
+    generate(process.argv[1],require('fs').readFileSync(0,'utf8'),process.argv[2]).then(x=>console.log(JSON.stringify(x))).catch(()=>process.exit(1));
     """,
         config["model"],
+        role,
         body=text.encode(),
     )
     return json.loads(raw)

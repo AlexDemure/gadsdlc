@@ -12,6 +12,13 @@ commands:
     phrases:
       - Начни работу по задаче
       - Возобнови работу по задаче
+      - Продолжи задачу
+      - Продолжи работу по задаче
+      - Возобнови задачу
+  - intent: confirm-requirements
+    phrases:
+      - Подтверди задачу
+    skill: lead-approve-requirements
   - intent: approve
     phrases:
       - Утверждаю план

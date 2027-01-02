@@ -1,11 +1,16 @@
 id: monitor
 namespace: factory.deputy
 description: |-
-  Заместитель. Сверка назначений и порученных редакций каждые пять минут.
+  Сопровождение истории. Событие исполнителя проверяет одну историю. Без входа работает резервная сверка.
   Решения ограничены закрытым поручением. При отсутствии изменений модель повторно не вызывается.
   Слияние и выкладка остаются за пределами полномочий.
+inputs:
+  - id: event
+    type: STRING
+    required: false
+    validator: '^[1-9][0-9]{0,8}-[1-9][0-9]{0,8}-[a-f0-9]{64}$'
 concurrency:
-  limit: 1
+  limit: 2
   behavior: QUEUE
 tasks:
   - id: inspect_assignment
@@ -28,6 +33,6 @@ outputs:
     type: STRING
     value: "В работе {{ fromJson(outputs.inspect_assignment.body).active }}, в очереди {{ fromJson(outputs.inspect_assignment.body).queue }}, ожидают плана {{ fromJson(outputs.inspect_assignment.body).waiting }}, требуют внимания {{ fromJson(outputs.inspect_assignment.body).attention }}"
 triggers:
-  - id: every_five_minutes
+  - id: reconciliation
     type: io.kestra.plugin.core.trigger.Schedule
-    cron: "*/5 * * * *"
+    cron: "17 */6 * * *"

@@ -8,7 +8,7 @@ from pathlib import Path
 import tomllib
 
 
-def snapshot(project, member, binding=None):
+def snapshot(project, member, binding=None, *, full=False):
     cfg = tomllib.loads((Path.home() / ".codex/config.toml").read_text())[
         "mcp_servers"
     ]["mcphub"]
@@ -63,6 +63,56 @@ def snapshot(project, member, binding=None):
     if binding:
         rule = json.loads(binding)
         team = json.loads((Path.home() / ".agents/team.json").read_bytes())
+        if set(rule) == {"story_check"}:
+            scoped = rule["story_check"]
+            person = next(p for p in team if p["email"] == account["email"])
+            if "lead" not in person["roles"]:
+                raise PermissionError("lead")
+            story = call("kaneo-get_task", 10, taskId=scoped["story"])
+            links = call("kaneo-get_task_relations", 11, taskId=scoped["story"])
+            children = {
+                link["targetTaskId"]
+                for link in links
+                if link["sourceTaskId"] == story["id"]
+                and link["relationType"] == "subtask"
+            }
+            if (
+                story["id"] != scoped["story"]
+                or story["projectId"] != project
+                or story["number"] != scoped["story_number"]
+                or story["assigneeId"] != member
+                or children != set(scoped["children"])
+            ):
+                raise PermissionError("story")
+            cards = (
+                None if scoped.get("event") else snapshot(project, member, full=True)
+            )
+            states = {}
+            for n, key in enumerate(sorted(children), 12):
+                if cards is None:
+                    task = call("kaneo-get_task", n, taskId=key)
+                    if (
+                        task["id"] != key
+                        or task["number"] != scoped["children"][key]
+                        or task["projectId"] != project
+                        or not task["isSubtask"]
+                        or not task["assigneeId"]
+                        or task["assigneeId"] != scoped["owners"][key]
+                    ):
+                        raise PermissionError("binding")
+                    states[key] = task["status"]
+                    continue
+                task = cards[key]
+                if (
+                    task["number"] != scoped["children"][key]
+                    or not task["child"]
+                    or not task["owner"]
+                    or task["owner"] != scoped["owners"][key]
+                    or (key == scoped["task"] and task["labels"] != [scoped["tag"]])
+                ):
+                    raise PermissionError("scope")
+                states[key] = task["status"]
+            return {"status": story["status"], "children": states}
         person = next(p for p in team if p["email"] == account["email"])
         if person["login"] != rule["login"] or rule["role"] not in person["roles"]:
             raise PermissionError("role")
@@ -117,6 +167,8 @@ def snapshot(project, member, binding=None):
                     "status": t["status"],
                     "labels": sorted(l["name"] for l in t["labels"]),
                 }
+                if full:
+                    data[t["id"]].update(child=t["isSubtask"], owner=t["assigneeId"])
         p = reply["pagination"]
         if page >= max(p["totalPages"], p.get("relatedTotalPages", 0)):
             return data

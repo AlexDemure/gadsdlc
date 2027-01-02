@@ -4,25 +4,16 @@ boards:
   FN:
     id: fieldnotes-development
     name: Разработка
-    scope: |-
-      История переходит из «📖 🟢 Открытые истории» в «📖 🏁 Завершённые истории». Между ними четыре колонки задач по порядку.
-
-      1. 📥 Очередь
-      2. ⚙️ В работе
-      3. 👀 На проверке
-      4. ✅ Готово
-
-      Агент переносит карточку при начале работы, предъявлении результата и приёмке. Возврат на доработку ведёт в работу с причиной. Ожидание согласования видно в чек-листе. Статус истории не вычисляется из количества закрытых задач.
+    scope: История остаётся в первой колонке. Завершение отмечается в чек-листе. Задачи
+      проходят очередь, работу и готовность.
     columns:
-      - stories-open
-      - to-do
-      - in-progress
-      - in-review
-      - done
-      - stories-closed
+    - stories-open
+    - to-do
+    - in-progress
+    - done
 columns:
   stories-open:
-    title: 📖 🟢 Открытые истории
+    title: 📖 🟢 История
     final: false
   to-do:
     title: 📥 Очередь
@@ -30,13 +21,7 @@ columns:
   in-progress:
     title: ⚙️ В работе
     final: false
-  in-review:
-    title: 👀 На проверке
-    final: false
   done:
     title: ✅ Готово
-    final: true
-  stories-closed:
-    title: 📖 🏁 Завершённые истории
     final: true
 owner: manager

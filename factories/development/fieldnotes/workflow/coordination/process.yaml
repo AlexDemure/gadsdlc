@@ -4,10 +4,9 @@ stages:
     action: Собрать план
     status: in-progress
     result: plan
-    report: В работе
   - id: approval
     label: План утверждён
-    action: Запросить утверждение плана
+    action: Сверить решение по текущей версии плана
     status: in-progress
     result: approval
     human: true
@@ -27,23 +26,10 @@ stages:
     status: in-progress
     result: tests
   - id: mr
-    label: MR открыт
+    label: MR открыт и проверки его версии пройдены
     action: Открыть MR
     status: in-progress
     result: mr
-  - id: review
-    label: Общее ревью принято
-    action: На проверке. Ждать общего ревью
-    status: in-review
-    result: review
-    human: true
-    report: Готово к ревью
-  - id: merge
-    label: Слияние проверено
-    action: Проверить слияние по отдельному поручению
-    status: in-review
-    result: merge
-    human: true
 finished:
-  action: Сверить итог поставки
+  action: Передать проверенный MR в историю. Для самостоятельной задачи пройти поставку и приёмку перед завершением
   status: done

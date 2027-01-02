@@ -9,13 +9,15 @@ import time
 import traceback
 from pathlib import Path
 
+import events
 import followup
 import observe
+import story
 import verification
 
 MODELS = {"GPT": "codex", "Qwen": "opencode"}
 NAMESPACE = "factory.deputy"
-PROMPT = """Ты заместитель руководителя. Получены только числа и статусы.
+PROMPT = """Ты наблюдатель истории. Получены только числа и статусы.
 Составь короткую сводку по-русски без двоеточий. waiting означает ожидание согласования плана, returned означает отправку на доработку, attention означает необходимость проверки. Назови приоритет следующей проверки.
 Не утверждай решения, не придумывай сроки и выполненные действия.
 Не вызывай инструменты. Не пиши имена и адреса. Верни только JSON
@@ -52,7 +54,12 @@ def resolve(config, execution):
         raise ValueError("execution state unavailable")
     inputs = run.get("inputs") or {}
     if run["flowId"] == "monitor":
-        observe.require(not inputs and config["model"] in MODELS.values())
+        if set(inputs) == {"event"} and inputs["event"]:
+            return "event", inputs["event"]
+        observe.require(
+            inputs in ({}, {"event": None}, {"event": ""})
+            and config["model"] in MODELS.values()
+        )
         return False, config["model"]
     observe.require(run["flowId"] == "briefing" and set(inputs) == {"model"})
     return True, MODELS[inputs["model"]]
@@ -88,6 +95,8 @@ def totals(data):
 def handle(grant, execution):
     config = json.loads(grant.read_bytes())
     readonly, harness = resolve(config, execution)
+    if readonly == "event":
+        return events.receive(grant.parent, config, execution, harness)
     if readonly is None:
         return verification.handle(grant.parent, config, execution, *harness)
     folder = grant.parent / "state"
@@ -109,6 +118,10 @@ def handle(grant, execution):
                 "executor_CREATED",
             ):
                 facts["attention"] += 1
+        plans = story.watch(grant.parent, config)
+        if plans:
+            state["plans"] = plans
+            facts["attention"] += sum(p["stage"] == "changed" for p in plans.values())
         mark = observe.sha(observe.pack({k: v for k, v in state.items() if k != "at"}))
         changed = mark != prev.get("version")
         text = "Состояние не изменилось. Повторный анализ не требуется."
@@ -120,7 +133,41 @@ def handle(grant, execution):
             text = response["summary"]
             observe.require(isinstance(text, str) and 5 <= len(text.strip()) <= 850)
             text = " ".join(text.split()).replace(chr(183), ",").replace(chr(8212), "-")
+        if plans:
+            names = {
+                "changed": "требуется сверка",
+                "awaiting_lead": "ждёт техлида",
+                "requirements": "постановка подтверждена",
+                "queued": "в очереди",
+                "working": "в работе",
+                "blocked": "процесс остановлен",
+                "awaiting_dispatch": "решение получено, ожидается передача в процесс",
+                "review": "нужна общая проверка",
+            }
+            text = (
+                " ".join(
+                    (
+                        "История №"
+                        + str(plan.get("story", "?"))
+                        + ", постановка №"
+                        + key
+                        + ", "
+                        + names[plan["stage"]]
+                        + (
+                            " на приёмке"
+                            if plan.get("step") == "quality_acceptance"
+                            and plan["stage"] == "blocked"
+                            else ""
+                        )
+                        + "."
+                    )
+                    for key, plan in list(plans.items())[:12]
+                )
+                + " "
+                + text
+            )
         result = dict(
+            plans=plans,
             ok=True,
             execution=execution,
             version=mark,

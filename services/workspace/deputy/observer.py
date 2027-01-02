@@ -154,6 +154,34 @@ def handle(root, config, line):
             result["runs"] = list(
                 pool.map(lambda row: lookup(config, row), data["stories"])
             )
+    if intent in {"resume", "confirm", "status", "change"} and data.get("storyId"):
+        for path in (root / "lead").glob("[0-9]*.json"):
+            proposal = json.loads(path.read_bytes())
+            if (
+                proposal["story"] != data["storyId"]
+                or proposal["project"] != config["project"]
+            ):
+                continue
+            version = proposal["version"]
+            accepted = path.with_name(f"{proposal['number']}-v{version}.decision")
+            digest = obs.sha(obs.pack(proposal))
+            valid = (
+                accepted.exists()
+                and json.loads(accepted.read_bytes())["revision"] == digest
+            )
+            result["proposal"] = {
+                "version": version,
+                "number": proposal["number"],
+                "approved": valid,
+            }
+            if (
+                intent == "resume"
+                and proposal.get("parent_revision")
+                and not valid
+                and data["card"]["number"] != proposal["number"]
+            ):
+                result["route"] = "awaiting_revision"
+                result.pop("skill", None)
     if intent in {"diagnose", "change"}:
         # Keep user messages, identifiers and source files outside the reasoning worker.
         facts = {

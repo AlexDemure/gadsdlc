@@ -117,3 +117,22 @@ class Observer(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.invoke("status 7")
         self.execution_state.assert_not_called()
+
+    def test_revised_plan_blocks_resume_but_allows_questions(self):
+        self.data["storyId"] = "s"
+        self.data["card"]["number"] = 7
+        (self.root / "lead").mkdir()
+        proposal = {
+            "story": "s",
+            "project": "p",
+            "version": 2,
+            "number": 5,
+            "parent_revision": "old",
+        }
+        obs.save(self.root / "lead/5.json", proposal)
+        self.assertEqual(self.invoke("resume 7")["route"], "awaiting_revision")
+        self.assertEqual(self.invoke("status 7")["route"], "read")
+        obs.save(
+            self.root / "lead/5-v2.decision", {"revision": obs.sha(obs.pack(proposal))}
+        )
+        self.assertEqual(self.invoke("resume 7")["route"], "check_resume")

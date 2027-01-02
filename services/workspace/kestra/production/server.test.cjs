@@ -84,3 +84,12 @@ test('observer accepts no executable commands or caller identity in URL',()=>{
   }
   assert.throws(()=>queryLine(ip,'POST','/observer/resume/5'),{code:'invalid_query'});
 });
+test('a revised plan revokes cached decisions and in-flight work',async t=>{
+  let finish;
+  const {input,run}=setup(t,()=>new Promise(resolve=>{finish=resolve}));
+  const pending=run();
+  fs.writeFileSync(input.replace(/\.json$/,'.superseded'),'{}');
+  finish(answer());
+  await assert.rejects(pending,{code:'plan_superseded'});
+  await assert.rejects(run(),{code:'plan_superseded'});
+});

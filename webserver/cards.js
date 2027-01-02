@@ -28,12 +28,12 @@
   const play=action('Инструкция по '+name,null,'play');play.onclick=watch;
   line.append(play,action(key==='happier'?'Открыть Happier':'Открыть Coder',url));item.append(line);
   const title=key==='happier'?'Адрес Relay':'Подключение к Coder';
-  const values=key==='happier'?[relayUrl]:['coder login '+coder,'coder list',...(key==='orca'?ssh:['coder config-ssh',...ssh])];
+  const values=key==='happier'?[relayUrl]:['coder login '+coder,'coder list',...(key==='orca'?ssh:['coder config-ssh --no-wildcard',...ssh])];
   const heading=node('small',title);item.append(heading);
   const code=node('code',values[0]),copy=action('Скопировать '+title,null,'copy'),field=node('div',null,'field');
   if(values.length>1){
-   const select=node('select');select.setAttribute('aria-label','Команды Coder по порядку');
-   for(const cmd of values)select.append(new Option(cmd.startsWith('coder login')?'Вход в Coder':cmd==='coder list'?'Список рабочих мест':cmd==='coder config-ssh'?'Настройка SSH':cmd.slice(10),cmd));
+   const select=node('select');select.setAttribute('aria-label','Команды Coder для '+name);
+   for(const cmd of values)select.append(new Option(cmd.startsWith('coder login')?'Вход в Coder':cmd==='coder list'?'Список рабочих мест':cmd==='coder config-ssh --no-wildcard'?'Настройка SSH':cmd.slice(10),cmd));
    select.onchange=()=>{code.textContent=select.value};heading.replaceWith(select);
   }
   copy.onclick=async()=>{

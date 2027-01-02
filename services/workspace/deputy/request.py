@@ -9,6 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
+import archive
 import events
 import followup
 import observe
@@ -32,7 +33,8 @@ def resolve(config, execution):
         run = observe.api(config, execution=execution)
         observe.require(run["id"] == execution and run["namespace"] == NAMESPACE)
         observe.require(run["state"]["current"] in ("CREATED", "QUEUED", "RUNNING"))
-        if run["flowId"] == "verification":
+        if run["flowId"] in ("verification", "archive"):
+            rehearsal = run["flowId"] == "archive"
             active = [
                 s["taskId"]
                 for s in run.get("taskRunList", [])
@@ -41,9 +43,14 @@ def resolve(config, execution):
             if run["state"]["current"] == "RUNNING" and len(active) == 1:
                 inputs = run.get("inputs") or {}
                 observe.require(
-                    set(inputs) == {"assignment"} and active[0] in verification.STEPS
+                    set(inputs) == {"assignment"}
+                    and active[0]
+                    in (archive.STEPS if rehearsal else verification.STEPS)
                 )
-                return None, (inputs["assignment"], active[0])
+                return ("archive" if rehearsal else None), (
+                    inputs["assignment"],
+                    active[0],
+                )
             continue
         if run["state"]["current"] == "RUNNING" and any(
             s["taskId"] == "inspect_assignment" and s["state"]["current"] == "RUNNING"
@@ -97,6 +104,8 @@ def handle(grant, execution):
     readonly, harness = resolve(config, execution)
     if readonly == "event":
         return events.receive(grant.parent, config, execution, harness)
+    if readonly == "archive":
+        return archive.handle(grant.parent, config, execution, *harness)
     if readonly is None:
         return verification.handle(grant.parent, config, execution, *harness)
     folder = grant.parent / "state"

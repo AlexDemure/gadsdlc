@@ -1,0 +1,119 @@
+id: archive
+namespace: factory.deputy
+description: |-
+  Повторная разработка на копии архива. Разрешение на одну версию выдаётся на сервере.
+  После независимого ревью проверяется распакованный кандидат. Поставки в продукт нет.
+inputs:
+  - id: assignment
+    type: STRING
+    required: true
+concurrency:
+  limit: 1
+  behavior: QUEUE
+tasks:
+  - id: intake
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: baseline
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: implement
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: verify
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: repair
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: retest
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: review
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: revise
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: regression
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: final_review
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+  - id: package
+    type: io.kestra.plugin.core.http.Request
+    uri: http://development:8092/deputy
+    method: POST
+    headers:
+      X-Execution: "{{ execution.id }}"
+    options:
+      followRedirects: false
+      timeout: {connectTimeout: PT5S, readIdleTimeout: PT255S}
+outputs:
+  - id: sha256
+    type: STRING
+    value: "{{ fromJson(outputs.package.body).sha256 }}"
+  - id: passed
+    type: INT
+    value: "{{ fromJson(outputs.package.body).passed }}"

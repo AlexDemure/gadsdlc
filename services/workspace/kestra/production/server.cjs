@@ -16,6 +16,8 @@ function runner(inbox, results, agent) {
   return async (ticket, flow, step, execution) => {
     ensure(/^[a-f0-9]{64}$/.test(ticket) && valid.test(step) && valid.test(flow)
       && /^[a-zA-Z0-9_-]{8,64}$/.test(execution), 400, 'invalid_identifiers');
+    const current=()=>ensure(!fs.existsSync(join(inbox,ticket+'.superseded')),409,'plan_superseded');
+    current();
     const file = join(inbox,ticket+'.json');
     ensure(fs.existsSync(file),404,'unregistered');
     const raw = fs.readFileSync(file);
@@ -75,6 +77,7 @@ function runner(inbox, results, agent) {
       ensure(typeof output?.result==='string' && output.result.trim() &&
         Array.isArray(output.questions) && output.questions.every(q=>typeof q==='string'),422,'invalid_result');
     }
+    current();
     const path=join(root,step+'.json');
     const body=JSON.stringify({ticket,step,execution,parent:revision,type:spec.type,agent:spec.agent,
       at:new Date().toISOString(),output},null,2)+'\n';

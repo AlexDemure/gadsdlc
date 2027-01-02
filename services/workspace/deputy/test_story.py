@@ -141,3 +141,44 @@ class Decisions(unittest.TestCase):
             self.assertIn("Проверить контракт", result["summary"])
             self.assertEqual(result["skill"]["skill"], "lead-review")
             self.assertEqual(infer.call_count, 1)
+
+    def test_replace_plan_preserves_old_decision_and_rejects_stale_events(self):
+        import events
+        import revise
+
+        decision = self.decide()
+        # Use a private tree for the runner mount.
+        self.root = self.root / "deputy"
+        self.root.mkdir()
+        (self.root.parent / "lead").rename(self.root / "lead")
+        self.path = self.root / "lead/3.json"
+        inbox = self.root.parent / "production" / "inbox"
+        inbox.mkdir(parents=True)
+        ticket = observe.sha(b"old")
+        (inbox / (ticket + ".json")).write_bytes(b"old")
+        cfg = self.cfg | {
+            "cases": [
+                {"bindings": [{"id": "s"}, {"id": "q"}], "history": {"ticket": ticket}}
+            ]
+        }
+        proposal = {
+            "plan": "Updated schema",
+            "author": "owner",
+            "source": "a" * 64,
+            "operator": "lead",
+            "basis": "new request",
+        }
+        change = lambda: revise.replace(self.root, cfg, 3, self.sha, proposal)
+        new = change()
+        self.assertEqual(new, change())
+        self.assertEqual(story.load(self.path)["version"], 2)
+        self.assertEqual(story.load(self.path.with_name("3-v1.snapshot")), self.r)
+        self.assertEqual(story.load(self.path.with_name("3-v1.decision")), decision)
+        self.assertTrue((inbox / (ticket + ".superseded")).exists())
+        self.assertEqual(self.state(), "awaiting_lead")
+        with self.assertRaises(ValueError):
+            self.decide()
+        with self.assertRaises(ValueError):
+            events.receive(self.root, self.cfg, "early", "3-3-" + self.sha)
+        self.sha = new
+        self.assertEqual(self.decide()["version"], 2)

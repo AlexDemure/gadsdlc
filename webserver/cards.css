@@ -77,3 +77,23 @@
  #directory .clientList .clientTop{flex-wrap:wrap}
  #directory .clientList .clientTop span:nth-child(2){min-width:76px}
 }
+
+#directory .lessonTabs{display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1;border-bottom:1px solid var(--line);padding-bottom:12px}
+#directory .lessonTabs button,#directory .lessonMenu .choice{font:500 14px/1.4 system-ui;padding:9px 12px;color:#425875;background:transparent;border:0;border-radius:8px;white-space:normal;text-align:left;min-width:0;height:auto}
+#directory .lessonTabs button:hover,#directory .lessonMenu .choice:hover{background:#f3f6fa}
+#directory .lessonTabs button[aria-pressed=true],#directory .lessonMenu .choice[aria-pressed=true]{color:#164ba5;background:#e8f0ff}
+#directory .lessonMenu{display:grid;gap:2px;max-height:none;overflow:visible;min-width:0;padding:0}
+#directory .lessonMenu .choice[data-active=false],#directory .lessonPicker{display:none}
+#directory .lessonView .textGuide>div:not(.lessonPhrase){display:grid;gap:4px;grid-template-columns:minmax(0,1fr)}
+#directory .lessonView .textGuide>div>p{margin:0}
+@media(max-width:900px){
+ #directory #training .lessons{grid-template-columns:minmax(0,1fr);gap:12px}
+ #directory #training .lessonView{grid-row:auto}
+ #directory .lessonMenu{display:none}
+ #directory .lessonPicker{display:block}
+ #directory .lessonTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #directory .lessonTabs button{font-size:13px;padding:8px 3px;text-align:center;justify-content:center}
+}
+@media(max-width:500px){
+ #directory .lessonTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

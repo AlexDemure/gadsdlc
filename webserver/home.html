@@ -311,23 +311,34 @@ async function start(){
  const fold=node('details',null,'panel'),summary=node('summary'),pane=node('div',null,'lessons'),menu=node('div',null,'lessonMenu'),view=node('div',null,'lessonView');
  summary.append(training.firstChild);pane.append(menu,view);fold.append(summary,pane);training.append(fold);
  const downloads={happier:'https://happier.dev/',code:'https://code.visualstudio.com/download',cursor:'https://cursor.com/download',orca:'https://orca.dev/download'};
- const first=node('div',null,'topic'),modes=node('div',null,'topic');
- first.append(node('h3','Начало работы'));modes.append(node('h3','Режимы работы'));menu.append(first,modes);
+ const tabs=node('nav',null,'lessonTabs'),picker=node('select',null,'lessonPicker');
+ tabs.setAttribute('aria-label','Темы инструкций');picker.setAttribute('aria-label','Инструкция по теме');
+ pane.prepend(tabs,picker);
+ picker.onchange=()=>menu.querySelector('[data-lesson="'+picker.value+'"]').click();
  for(const [title,lessons] of topics){
-  const group=node('div',null,'lessonGroup');group.append(node('h4',title));(title==='Установка клиента'||title==='Подключение учётных записей'?first:modes).append(group);
+  const tab=button(({'Установка клиента':'Клиенты','Подключение учётных записей':'Подключения','Рабочие места':'Режимы'})[title]||title);
+  tab.dataset.topic=title;tabs.append(tab);
+  tab.onclick=()=>menu.querySelector('[data-topic="'+title+'"]').click();
   for(const [id,name,steps] of lessons){
-   const b=button(name,'choice');b.dataset.lesson=id;group.append(b);
+   const b=button(name,'choice');b.dataset.lesson=id;b.dataset.topic=title;menu.append(b);
    if(id==='code'||id==='cursor')steps.push(
     ['Установить редактор','Установите '+name+' и Coder CLI на компьютер. Откройте расширения редактора и установите Remote SSH.'],
     ['Войти','Откройте ссылку из терминала. После входа через Authentik скопируйте токен со страницы Coder в запрос CLI.','coder login {coder}'],
     ['Получить список машин','Убедитесь, что рядом с вашим логином видны доступные окружения.','coder list'],
-    ['Настроить SSH','Выполните команду и подтвердите добавление адресов Coder в настройки SSH.','coder config-ssh'],
+    ['Настроить SSH','Выполните команду и подтвердите добавление адресов Coder в настройки SSH.','coder config-ssh --no-wildcard'],
     ['Подключиться','В '+name+' откройте палитру команд, выберите Remote-SSH: Connect to Host и нужный хост Coder. В новом окне откройте папку /workspace.'],
     ['Выбрать модель','В терминале удалённого окна запустите codex или opencode. Выберите /model для Codex или /models для OpenCode.'],
     ['Первый запрос','Проверьте, что агент видит удалённую папку и ожидаемый режим.','Где мы сейчас работаем? Покажи путь и доступные команды.']);
    b.dataset.search=[name,title,...steps.flat()].join(' ');
    b.onclick=()=>{
-    for(const choice of menu.querySelectorAll('button'))choice.setAttribute('aria-pressed',String(choice===b));
+    picker.replaceChildren();
+    for(const section of tabs.children)section.setAttribute('aria-pressed',String(section===tab));
+    for(const choice of menu.children){
+     choice.dataset.active=String(choice.dataset.topic===title);
+     if(choice.dataset.topic===title)picker.add(new Option(choice.textContent,choice.dataset.lesson));
+     choice.setAttribute('aria-pressed',String(choice===b));
+    }
+    picker.value=id;
     view.querySelector('video')?.pause();
     const guide=node('div',null,'textGuide'),controls=node('div',null,'controlRow');
     guide.append(node('h3',name),controls);view.replaceChildren(guide);
@@ -355,8 +366,8 @@ async function start(){
      controls.append(linkTo('Открыть '+byHost[host].title,byHost[host].url));
     }
     if(id==='happier')guide.append(command(new URL(byHost.happier.url).origin));
-    for(const [title,description,sample] of steps){
-     const row=node('div');row.append(node('strong',title),node('p',description));
+    for(const [index,[title,description,sample]] of steps.entries()){
+     const row=node('div');row.append(node('strong',String(index+1).padStart(2,'0')+'. '+title),node('p',description));
      if(sample)row.append(command(sample.replace('{coder}',coder)));
      guide.append(row);
     }

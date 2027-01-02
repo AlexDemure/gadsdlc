@@ -96,6 +96,7 @@ def inspect_request(project, login, request, account, call):
         data = {
             "card": {k: card[k] for k in ("number", "assigned", "labels", "status")}
         }
+        data["card"]["taskId"] = key
         parent = None
         if card["child"] or card["status"] == "stories-open":
             links = call("kaneo-get_task_relations", 202, taskId=key)
@@ -129,6 +130,7 @@ def inspect_request(project, login, request, account, call):
             ):
                 return {"error": "parent_unavailable"}
             data["story"] = story["number"]
+            data["storyId"] = parent
             data["stories"] = [{"number": story["number"], "id": parent}]
         name = None
         if intent == "confirm":

@@ -91,7 +91,9 @@ class Observer(unittest.TestCase):
             self.assertEqual(self.invoke("resume 7")["route"], expected)
         self.data["card"]["assigned"] = False
         self.assertEqual(self.invoke("resume 7")["route"], "assignment_required")
-        self.assertEqual(self.invoke("confirm 7")["route"], "wrong_target")
+        wrong = self.invoke("confirm 7")
+        self.assertEqual(wrong["route"], "wrong_target")
+        self.assertNotIn("skill", wrong)
         self.data["card"]["labels"] = ["Постановка"]
         del self.data["skill"]
         self.assertEqual(self.invoke("confirm 7")["route"], "role_required")

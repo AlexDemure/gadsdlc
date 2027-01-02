@@ -144,7 +144,9 @@ def handle(root, config, line):
         )
         return {"error": data["error"]}
     result = {"route": route(intent, data)}
-    for k in ("card", "skill", "story", "children"):
+    if result["route"] in {"prepare", "check_start", "check_resume", "check_approval"}:
+        result["skill"] = data["skill"]
+    for k in ("card", "story", "storyId", "children"):
         if k in data:
             result[k] = data[k]
     if data.get("stories"):

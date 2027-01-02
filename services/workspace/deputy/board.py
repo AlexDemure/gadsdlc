@@ -1,0 +1,89 @@
+"""Read only the board of the selected Development account via its existing MCP profile."""
+
+import json
+import sys
+import urllib.request
+from pathlib import Path
+
+import tomllib
+
+
+def snapshot(project, member):
+    cfg = tomllib.loads((Path.home() / ".codex/config.toml").read_text())[
+        "mcp_servers"
+    ]["mcphub"]
+    headers = {
+        **cfg["http_headers"],
+        "Accept": "application/json, text/event-stream",
+        "Content-Type": "application/json",
+    }
+
+    def rpc(method, params, number):
+        msg = {"method": method, "jsonrpc": "2.0", "params": params}
+        if number:
+            msg["id"] = number
+        with urllib.request.urlopen(
+            urllib.request.Request(
+                cfg["url"], data=json.dumps(msg).encode(), headers=headers
+            ),
+            timeout=15,
+        ) as res:
+            if res.headers.get("mcp-session-id"):
+                headers["Mcp-Session-Id"] = res.headers["mcp-session-id"]
+            if not number:
+                return None
+            if res.headers.get_content_type() == "text/event-stream":
+                reply = json.loads(
+                    next(line[6:] for line in res if line.startswith(b"data: "))
+                )
+            else:
+                reply = json.load(res)
+            return reply["result"]
+
+    rpc(
+        "initialize",
+        {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {},
+            "clientInfo": {"name": "board-observer", "version": "1"},
+        },
+        1,
+    )
+    rpc("notifications/initialized", {}, 0)
+
+    def call(name, number, **args):
+        reply = rpc("tools/call", {"name": name, "arguments": args}, number)
+        if reply.get("isError"):
+            raise ValueError("MCP")
+        return json.loads(reply["content"][0]["text"])
+
+    if call("kaneo-whoami", 2)["id"] != member:
+        raise PermissionError("account")
+    data = {}
+    for page in range(1, 101):
+        reply = call(
+            "kaneo-list_tasks",
+            2 + page,
+            projectId=project,
+            limit=100,
+            page=page,
+            relatedPage=page,
+        )
+        for column in reply["data"]["columns"]:
+            for t in column["tasks"]:
+                if t["projectId"] != project:
+                    raise PermissionError("project")
+                data[t["id"]] = {
+                    "number": t["number"],
+                    "assigned": t["assigneeId"] == member,
+                    "status": t["status"],
+                    "labels": sorted(l["name"] for l in t["labels"]),
+                }
+        p = reply["pagination"]
+        if page >= max(p["totalPages"], p.get("relatedTotalPages", 0)):
+            return data
+    raise ValueError("incomplete snapshot")
+
+
+if __name__ == "__main__":
+    print(json.dumps(snapshot(*sys.argv[1:])))
